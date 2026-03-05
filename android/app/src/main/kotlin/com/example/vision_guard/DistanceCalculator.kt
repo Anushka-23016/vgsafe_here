@@ -1,4 +1,4 @@
-package com.example.screentofacedistance
+package com.example.vision_guard
 
 import com.google.mlkit.vision.face.Face
 

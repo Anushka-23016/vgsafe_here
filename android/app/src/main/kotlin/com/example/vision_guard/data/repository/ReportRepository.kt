@@ -1,4 +1,4 @@
-package com.example.screentofacedistance.data.repository
+package com.example.vision_guard.data.repository
 
 import android.content.Context
 import android.content.SharedPreferences
