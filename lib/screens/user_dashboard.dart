@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
+import 'package:flutter/services.dart';
 import 'eye_exercise_page.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class UserDashboard extends StatefulWidget {
   const UserDashboard({super.key});
@@ -9,10 +11,10 @@ class UserDashboard extends StatefulWidget {
   State<UserDashboard> createState() => _UserDashboardState();
 }
 
-class _UserDashboardState extends State<UserDashboard>
-    with TickerProviderStateMixin {
+class _UserDashboardState extends State<UserDashboard> with TickerProviderStateMixin {
+  static const _methodChannel = MethodChannel('vision_guard/methods');
 
-  bool isMonitoring = true;
+  bool isMonitoring = false; // start as false
   double eyeDistance = 42; // dummy animated value
   int screenTime = 3; // dummy hours
   String posture = "Good";
@@ -96,6 +98,41 @@ class _UserDashboardState extends State<UserDashboard>
     );
   }
 
+  /// ✅ Request permissions and start monitoring
+  Future<void> _startMonitoring() async {
+    // Camera permission
+    var cameraStatus = await Permission.camera.request();
+    if (!cameraStatus.isGranted) {
+      print("Camera permission denied!");
+      return;
+    }
+
+    // Overlay permission
+    if (!await Permission.systemAlertWindow.isGranted) {
+      await Permission.systemAlertWindow.request();
+    }
+
+    try {
+      await _methodChannel.invokeMethod('startMonitoring');
+      setState(() {
+        isMonitoring = true;
+      });
+    } on PlatformException catch (e) {
+      print("Failed to start monitoring: ${e.message}");
+    }
+  }
+
+  Future<void> _stopMonitoring() async {
+    try {
+      await _methodChannel.invokeMethod('stopMonitoring');
+      setState(() {
+        isMonitoring = false;
+      });
+    } on PlatformException catch (e) {
+      print("Failed to stop monitoring: ${e.message}");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -111,6 +148,37 @@ class _UserDashboardState extends State<UserDashboard>
           padding: const EdgeInsets.all(20),
           child: ListView(
             children: [
+
+              // Monitoring Button
+              animatedWrapper(
+                ElevatedButton(
+                  onPressed: () {
+                    if (!isMonitoring) {
+                      _startMonitoring();
+                    } else {
+                      _stopMonitoring();
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isMonitoring ? Colors.redAccent : Colors.greenAccent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  child: Text(
+                    isMonitoring ? "Stop Monitoring" : "Start Monitoring",
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                0,
+              ),
+
+              const SizedBox(height: 20),
 
               // Monitoring Status
               animatedWrapper(
@@ -130,9 +198,7 @@ class _UserDashboardState extends State<UserDashboard>
                         opacity: _blinkController,
                         child: Icon(
                           Icons.circle,
-                          color: isMonitoring
-                              ? Colors.greenAccent
-                              : Colors.redAccent,
+                          color: isMonitoring ? Colors.greenAccent : Colors.redAccent,
                           size: 14,
                         ),
                       ),
