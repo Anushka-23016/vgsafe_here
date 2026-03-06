@@ -1,0 +1,2 @@
+C:/Users/hp5cd/StudioProjects/vision_guard2March/android/app/.cxx/release/2v1h3v10/arm64-v8a/CMakeFiles/edit_cache.dir
+C:/Users/hp5cd/StudioProjects/vision_guard2March/android/app/.cxx/release/2v1h3v10/arm64-v8a/CMakeFiles/rebuild_cache.dir

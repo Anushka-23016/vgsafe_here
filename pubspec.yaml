@@ -1,0 +1,27 @@
+name: vision_guard
+description: "VisionGuard - Smart Eye & Posture Monitoring App"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  permission_handler: ^12.0.1    # updated, supports v2 embedding
+  google_fonts: ^8.0.2            # updated
+  provider: ^6.1.5                # latest stable
+  fl_chart: ^1.1.1                # latest stable
+  intl: ^0.20.2                   # latest stable
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0           # matches your current SDK
+
+flutter:
+  uses-material-design: true
