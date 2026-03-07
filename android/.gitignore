@@ -1,14 +1,18 @@
-gradle-wrapper.jar
-/.gradle
-/captures/
-/gradlew
-/gradlew.bat
-/local.properties
-GeneratedPluginRegistrant.java
-.cxx/
+# Gradle/Android/Flutter build files
+.gradle/
+build/
+android/build/
+android/app/build/
+.dart_tool/
 
-# Remember to never publicly share your keystore.
-# See https://flutter.dev/to/reference-keystore
+# IDE files
+.idea/
+*.iml
+
+# Local config
+local.properties
+
+# Keystore files
 key.properties
 **/*.keystore
 **/*.jks

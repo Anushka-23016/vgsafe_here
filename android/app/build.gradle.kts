@@ -1,14 +1,25 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("kotlin-kapt")
+    // Note: KSP is removed for the demo as we discussed
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
     namespace = "com.example.vision_guard"
-    compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    compileSdk = 36
+
+    kotlin {
+        jvmToolchain(17)
+    }
+
+    defaultConfig {
+        applicationId = "com.example.vision_guard"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -18,51 +29,21 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-
-    defaultConfig {
-        applicationId = "com.example.vision_guard"
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
-    }
-
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName("debug")
-        }
-    }
-}
-
-kapt {
-    correctErrorTypes = true
-}
-
-flutter {
-    source = "../.."
 }
 
 dependencies {
+    implementation("androidx.camera:camera-camera2:1.3.1")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.2.20")
 
-    // Material UI
-    implementation("com.google.android.material:material:1.11.0")
+    // ML Kit & Camera
+    implementation("androidx.camera:camera-camera2:1.3.1")
+    implementation("com.google.mlkit:face-detection:16.1.6")
+    implementation("androidx.camera:camera-view:1.3.1")
+    implementation("androidx.camera:camera-lifecycle:1.3.1")
 
-    // CameraX
-    val camerax_version = "1.3.3"
-    implementation("androidx.camera:camera-core:$camerax_version")
-    implementation("androidx.camera:camera-camera2:$camerax_version")
-    implementation("androidx.camera:camera-lifecycle:$camerax_version")
-    implementation("androidx.camera:camera-view:$camerax_version")
-
-    // ML Kit Face Detection
-    implementation("com.google.mlkit:face-detection:16.1.5")
-
-    // Lifecycle
-    implementation("androidx.lifecycle:lifecycle-service:2.7.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
-
-    // Room Database
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    kapt("androidx.room:room-compiler:2.6.1")
+    // Lifecycle (required for LifecycleService)
+    implementation("androidx.lifecycle:lifecycle-service:2.8.4")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+    implementation("androidx.lifecycle:lifecycle-process:2.8.4")
 }

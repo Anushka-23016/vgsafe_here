@@ -62,25 +62,29 @@ class DistanceMonitorService : LifecycleService() {
 
     override fun onCreate() {
         super.onCreate()
-
         reportRepository = ReportRepository(this)
         sessionStartTime = System.currentTimeMillis()
-
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        createNotificationChannel()
-        startForeground(1, createForegroundNotification())
-        startCameraAnalysis()
-    }
 
+        // Ensure persistent foreground notification
+        createNotificationChannel()
+        val notification = createForegroundNotification()
+        startForeground(1, notification)
+
+        startCameraAnalysis() // camera starts after notification
+    }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
         }
-        return START_STICKY
+
+        // Call super to let LifecycleService handle its internal lifecycle properly
+        return super.onStartCommand(intent, flags, startId)
     }
 
     private fun startCameraAnalysis() {
+
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -89,7 +93,9 @@ class DistanceMonitorService : LifecycleService() {
         }
 
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
+
         cameraProviderFuture.addListener({
+
             val cameraProvider = cameraProviderFuture.get()
 
             val imageAnalysis = ImageAnalysis.Builder()
@@ -100,12 +106,25 @@ class DistanceMonitorService : LifecycleService() {
                 processImage(imageProxy)
             }
 
+            val cameraSelector = CameraSelector.Builder()
+                .requireLensFacing(CameraSelector.LENS_FACING_FRONT)
+                .build()
+
             cameraProvider.unbindAll()
-            cameraProvider.bindToLifecycle(
-                this,
-                CameraSelector.DEFAULT_FRONT_CAMERA,
-                imageAnalysis
-            )
+
+            try {
+                cameraProvider.bindToLifecycle(
+                    this,
+                    CameraSelector.DEFAULT_FRONT_CAMERA,
+                    imageAnalysis
+                )
+                Log.d("DistanceService", "Camera successfully started")
+            } catch (e: Exception) {
+                Log.e("DistanceService", "Camera FAILED: ${e.message}")
+            }
+
+            Log.d(TAG, "Camera started successfully")
+
         }, ContextCompat.getMainExecutor(this))
     }
 
@@ -256,7 +275,9 @@ class DistanceMonitorService : LifecycleService() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Eye Guard Protection")
             .setContentText("Monitoring screen distance...")
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_launcher_foreground) // your camera icon preferred
+            .setOngoing(true) // ✅ makes notification persistent
+            .setOnlyAlertOnce(true) // optional: avoid repeated sound/vibration
             .addAction(0, "STOP", stopPendingIntent)
             .build()
     }
