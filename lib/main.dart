@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'core/theme.dart';
 import 'screens/splash_screen.dart';
 
@@ -16,21 +17,29 @@ class VisionGuardApp extends StatefulWidget {
 
 class _VisionGuardAppState extends State<VisionGuardApp> {
 
-  // MUST match Android
+  // MUST match Android MethodChannel
   static const platform = MethodChannel('vision_guard/methods');
-
-  Future<void> startService() async {
-    try {
-      await platform.invokeMethod('startMonitoring');
-      print("Monitoring started");
-    } catch (e) {
-      print("Error starting service: $e");
-    }
-  }
 
   @override
   void initState() {
     super.initState();
+    initPermissionsAndStart();
+  }
+
+  Future<void> initPermissionsAndStart() async {
+
+    // Request camera permission
+    await Permission.camera.request();
+
+    // Request notification permission (Android 13+)
+    await Permission.notification.request();
+
+    // Overlay permission (needed for alerts)
+    if (!await Permission.systemAlertWindow.isGranted) {
+      await openAppSettings();
+    }
+
+    // Start Android monitoring service
     startMonitoring();
   }
 
@@ -39,7 +48,7 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
       await platform.invokeMethod('startMonitoring');
       print("Monitoring started");
     } catch (e) {
-      print("Error: $e");
+      print("Error starting service: $e");
     }
   }
 
