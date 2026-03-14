@@ -22,18 +22,26 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            CHANNEL
+            "vision_guard/reports"
         ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "startMonitoring" -> {
-                    Log.d("MainActivity", "MethodChannel call: startMonitoring")
-                    checkPermissionsAndStartService()
-                    result.success(true)
-                }
-                else -> result.notImplemented()
+
+            if (call.method == "getReports") {
+
+                val repo = com.example.vision_guard.data.repository.ReportRepository(this)
+
+                val data = mapOf(
+                    "screenTime" to repo.getScreenTime(),
+                    "unsafeTime" to repo.getUnsafeTime(),
+                    "alerts" to repo.getAlertCount(),
+                    "avgDistance" to repo.getAverageDistance()
+                )
+
+                result.success(data)
+
+            } else {
+                result.notImplemented()
             }
         }
     }

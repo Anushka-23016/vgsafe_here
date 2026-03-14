@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'core/theme.dart';
 import 'screens/splash_screen.dart';
 
@@ -15,11 +16,30 @@ class VisionGuardApp extends StatefulWidget {
 }
 
 class _VisionGuardAppState extends State<VisionGuardApp> {
-  static const platform = MethodChannel('vision_guard/service');
+
+  // MUST match Android MethodChannel
+  static const platform = MethodChannel('vision_guard/methods');
 
   @override
   void initState() {
     super.initState();
+    initPermissionsAndStart();
+  }
+
+  Future<void> initPermissionsAndStart() async {
+
+    // Request camera permission
+    await Permission.camera.request();
+
+    // Request notification permission (Android 13+)
+    await Permission.notification.request();
+
+    // Overlay permission (needed for alerts)
+    if (!await Permission.systemAlertWindow.isGranted) {
+      await openAppSettings();
+    }
+
+    // Start Android monitoring service
     startService();
   }
 

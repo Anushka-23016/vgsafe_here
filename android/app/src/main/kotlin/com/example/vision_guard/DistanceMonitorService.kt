@@ -34,24 +34,29 @@ class DistanceMonitorService : LifecycleService() {
     companion object {
         private const val TAG = "DistanceService"
         private const val CHANNEL_ID = "distance_channel"
-        private const val TOO_CLOSE_DISTANCE_CM = 35f
+
+        private const val GREEN_DISTANCE = 40f
+        private const val ORANGE_DISTANCE = 25f
+        private const val RED_DISTANCE = 20f
+
         private const val ANALYSIS_INTERVAL_MS = 500L
-        private const val TOO_CLOSE_CONFIRMATION_MS = 10_000L
         private const val ACTION_STOP = "ACTION_STOP_DISTANCE_SERVICE"
+        private const val OVERLAY_COOLDOWN = 3000L
     }
 
     private var lastAnalysisTime = 0L
-    private var alertShown = false
-    private var tooCloseStartTime: Long? = null
+    private var lastOverlayTime = 0L
+    private var previousZone = "GREEN"
+
+    private var distanceSum = 0f
+    private var distanceSamples = 0
+    private var unsafeStartTime: Long = 0L
+    private var sessionStartTime: Long = 0L
 
     private lateinit var windowManager: WindowManager
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private var overlayView: android.view.View? = null
-
-    // ✅ REPORT SYSTEM
     private lateinit var reportRepository: ReportRepository
-    private var sessionStartTime: Long = 0L
-    private var unsafeStartTime: Long = 0L
 
     private val faceDetector by lazy {
         val options = FaceDetectorOptions.Builder()
@@ -63,28 +68,23 @@ class DistanceMonitorService : LifecycleService() {
     override fun onCreate() {
         super.onCreate()
         reportRepository = ReportRepository(this)
-        sessionStartTime = System.currentTimeMillis()
+        sessionStartTime = SystemClock.elapsedRealtime()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
-        // Ensure persistent foreground notification
         createNotificationChannel()
-        val notification = createForegroundNotification()
-        startForeground(1, notification)
-
-        startCameraAnalysis() // camera starts after notification
+        startForeground(1, createForegroundNotification())
+        startCameraAnalysis()
     }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
         }
-
-        // Call super to let LifecycleService handle its internal lifecycle properly
         return super.onStartCommand(intent, flags, startId)
     }
 
     private fun startCameraAnalysis() {
-
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -93,11 +93,8 @@ class DistanceMonitorService : LifecycleService() {
         }
 
         val cameraProviderFuture = ProcessCameraProvider.getInstance(this)
-
         cameraProviderFuture.addListener({
-
             val cameraProvider = cameraProviderFuture.get()
-
             val imageAnalysis = ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
@@ -111,26 +108,17 @@ class DistanceMonitorService : LifecycleService() {
                 .build()
 
             cameraProvider.unbindAll()
-
             try {
-                cameraProvider.bindToLifecycle(
-                    this,
-                    CameraSelector.DEFAULT_FRONT_CAMERA,
-                    imageAnalysis
-                )
-                Log.d("DistanceService", "Camera successfully started")
+                cameraProvider.bindToLifecycle(this, cameraSelector, imageAnalysis)
+                Log.d(TAG, "Camera started")
             } catch (e: Exception) {
-                Log.e("DistanceService", "Camera FAILED: ${e.message}")
+                Log.e(TAG, "Camera failed: ${e.message}")
             }
-
-            Log.d(TAG, "Camera started successfully")
-
         }, ContextCompat.getMainExecutor(this))
     }
 
     @OptIn(ExperimentalGetImage::class)
     private fun processImage(imageProxy: ImageProxy) {
-
         val now = SystemClock.elapsedRealtime()
         if (now - lastAnalysisTime < ANALYSIS_INTERVAL_MS) {
             imageProxy.close()
@@ -143,77 +131,90 @@ class DistanceMonitorService : LifecycleService() {
             return
         }
 
-        val image = InputImage.fromMediaImage(
-            mediaImage,
-            imageProxy.imageInfo.rotationDegrees
-        )
+        val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
 
         faceDetector.process(image)
             .addOnSuccessListener { faces ->
-                if (faces.isNotEmpty()) {
+                if (faces.isEmpty()) return@addOnSuccessListener
 
-                    val distance = DistanceCalculator.calculateDistance(faces[0])
-                    if (distance < 15 || distance > 100) return@addOnSuccessListener
+                val distance = DistanceCalculator.calculateDistance(faces[0])
+                if (distance < 15 || distance > 100) return@addOnSuccessListener
 
-                    if (distance < TOO_CLOSE_DISTANCE_CM) {
+                distanceSum += distance
+                distanceSamples++
 
-                        if (unsafeStartTime == 0L) {
-                            unsafeStartTime = System.currentTimeMillis()
-                        }
-
-                        if (tooCloseStartTime == null) {
-                            tooCloseStartTime = SystemClock.elapsedRealtime()
-                        }
-
-                        val duration =
-                            SystemClock.elapsedRealtime() - tooCloseStartTime!!
-
-                        if (duration >= TOO_CLOSE_CONFIRMATION_MS && !alertShown) {
-                            alertShown = true
-
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                reportRepository.incrementAlertCount()
-                            }
-
-                            Handler(Looper.getMainLooper()).post {
-                                showTooCloseOverlay()
-                                showTooCloseNotification()
-                            }
-                        }
-
-                    } else {
-
-                        if (unsafeStartTime != 0L) {
-                            val unsafeDuration =
-                                System.currentTimeMillis() - unsafeStartTime
-
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                reportRepository.addUnsafeTime(unsafeDuration)
-                            }
-
-                            unsafeStartTime = 0L
-                        }
-
-                        tooCloseStartTime = null
-                        alertShown = false
-                    }
+                val zone = when {
+                    distance > GREEN_DISTANCE -> "GREEN"
+                    distance > ORANGE_DISTANCE -> "ORANGE"
+                    else -> "RED"
                 }
+
+                handleUnsafeTime(zone)
+
+                val nowTime = SystemClock.elapsedRealtime()
+                if (zone != previousZone && nowTime - lastOverlayTime > OVERLAY_COOLDOWN) {
+                    Handler(Looper.getMainLooper()).post { showOverlay(zone) }
+                    lastOverlayTime = nowTime
+                }
+
+                previousZone = zone
+
             }
-            .addOnCompleteListener { imageProxy.close() }
+            .addOnCompleteListener {
+                imageProxy.close()
+            }
     }
 
-    private fun showTooCloseOverlay() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-            !Settings.canDrawOverlays(this)
-        ) return
+    private fun handleUnsafeTime(zone: String) {
+        if (zone == "RED") {
+            if (unsafeStartTime == 0L) unsafeStartTime = SystemClock.elapsedRealtime()
+        } else {
+            if (unsafeStartTime != 0L) {
+                val duration = SystemClock.elapsedRealtime() - unsafeStartTime
+                reportRepository.addUnsafeTime(duration)
+                unsafeStartTime = 0L
+            }
+        }
+    }
 
-        if (overlayView != null) return
+    private fun showOverlay(zone: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) return
+        removeOverlay()
 
-        val view = LayoutInflater.from(this)
-            .inflate(R.layout.activity_alert, null)
+        val view = LayoutInflater.from(this).inflate(R.layout.activity_alert, null)
+        val text = view.findViewById<TextView>(R.id.txtAlert)
+        val root = view.findViewById<android.view.View>(R.id.overlayRoot)
+        val dismiss = view.findViewById<Button>(R.id.btnDismiss)
 
-        view.findViewById<TextView>(R.id.txtAlert).text =
-            "⚠ TOO CLOSE!\nKeep at least 35cm distance"
+        when (zone) {
+            "GREEN" -> {
+                text.text = "✅ Good distance maintained"
+                root.setBackgroundColor(android.graphics.Color.parseColor("#4CAF50"))
+                dismiss.visibility = android.view.View.GONE
+
+                Handler(Looper.getMainLooper()).postDelayed({
+                    removeOverlay()
+                }, 2000) // auto-remove GREEN
+            }
+            "ORANGE" -> {
+                text.text = "⚠ Move phone slightly away"
+                root.setBackgroundColor(android.graphics.Color.parseColor("#FF9800"))
+                dismiss.visibility = android.view.View.GONE
+
+                Handler(Looper.getMainLooper()).postDelayed({
+                    removeOverlay()
+                }, 2000) // auto-remove ORANGE
+            }
+            "RED" -> {
+                text.text = "❗ Phone too close!\nMove device away"
+                root.setBackgroundColor(android.graphics.Color.parseColor("#F44336"))
+                dismiss.visibility = android.view.View.VISIBLE
+
+                // Increment RED alert count only once per RED notification
+                reportRepository.incrementAlertCount()
+                Log.d(TAG, "RED alert counted!")
+            }
+        }
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -225,59 +226,38 @@ class DistanceMonitorService : LifecycleService() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
             PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP
-            y = 100
-        }
+        ).apply { gravity = Gravity.TOP; y = 100 }
 
-        view.findViewById<Button>(R.id.btnDismiss)
-            .setOnClickListener { removeOverlay() }
+        dismiss.setOnClickListener { removeOverlay() }
 
         windowManager.addView(view, params)
+        view.translationY = -200f
+        view.animate().translationY(0f).setDuration(300).start()
         overlayView = view
     }
 
     private fun removeOverlay() {
         overlayView?.let {
-            try {
-                windowManager.removeView(it)
-            } catch (_: Exception) {}
+            try { windowManager.removeView(it) } catch (_: Exception) {}
             overlayView = null
         }
     }
 
-    private fun showTooCloseNotification() {
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Too close to screen")
-            .setContentText("Please maintain at least 35cm distance")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .build()
-
-        val manager =
-            getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(101, notification)
-    }
-
     private fun createForegroundNotification(): Notification {
-
         val stopIntent = Intent(this, DistanceMonitorService::class.java).apply {
             action = ACTION_STOP
         }
-
         val stopPendingIntent = PendingIntent.getService(
-            this,
-            0,
-            stopIntent,
+            this, 0, stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Eye Guard Protection")
             .setContentText("Monitoring screen distance...")
-            .setSmallIcon(R.drawable.ic_launcher_foreground) // your camera icon preferred
-            .setOngoing(true) // ✅ makes notification persistent
-            .setOnlyAlertOnce(true) // optional: avoid repeated sound/vibration
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .addAction(0, "STOP", stopPendingIntent)
             .build()
     }
@@ -289,30 +269,19 @@ class DistanceMonitorService : LifecycleService() {
                 "Distance Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             )
-            getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(channel)
+            getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-
-        val sessionDuration =
-            System.currentTimeMillis() - sessionStartTime
-
+        val sessionDuration = SystemClock.elapsedRealtime() - sessionStartTime
         lifecycleScope.launch(Dispatchers.IO) {
-
             reportRepository.addScreenTime(sessionDuration)
-
-            if (unsafeStartTime != 0L) {
-                val unsafeDuration =
-                    System.currentTimeMillis() - unsafeStartTime
-                reportRepository.addUnsafeTime(unsafeDuration)
-            }
-
-            Log.d(TAG, "Session saved successfully")
+            val avgDistance = if (distanceSamples > 0) distanceSum / distanceSamples else 0f
+            reportRepository.saveAverageDistance(avgDistance)
+            Log.d(TAG, "Session saved: duration=$sessionDuration, avgDistance=$avgDistance")
         }
-
         cameraExecutor.shutdown()
         removeOverlay()
     }

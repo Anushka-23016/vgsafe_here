@@ -1,185 +1,90 @@
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/services.dart';
 
-class ReportsPage extends StatelessWidget {
-  const ReportsPage({super.key});
-
+class ReportsPage extends StatefulWidget {
   @override
-  Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Column(
-        children: const [
-          TabBar(
-            labelColor: Colors.blueAccent,
-            unselectedLabelColor: Colors.grey,
-            indicatorColor: Colors.blueAccent,
-            tabs: [
-              Tab(text: "Daily"),
-              Tab(text: "Weekly"),
-              Tab(text: "Monthly"),
-            ],
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                ReportContent(
-                  screenTime: 3,
-                  alerts: 5,
-                  posture: "Good",
-                ),
-                ReportContent(
-                  screenTime: 18,
-                  alerts: 23,
-                  posture: "Average",
-                ),
-                ReportContent(
-                  screenTime: 72,
-                  alerts: 96,
-                  posture: "Poor",
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  _ReportsPageState createState() => _ReportsPageState();
 }
 
-class ReportContent extends StatelessWidget {
-  final int screenTime;
-  final int alerts;
-  final String posture;
+class _ReportsPageState extends State<ReportsPage> {
 
-  const ReportContent({
-    super.key,
-    required this.screenTime,
-    required this.alerts,
-    required this.posture,
-  });
+  static const platform = MethodChannel('vision_guard/reports');
 
-  Color getPostureColor() {
-    switch (posture) {
-      case "Good":
-        return Colors.greenAccent;
-      case "Average":
-        return Colors.orangeAccent;
-      default:
-        return Colors.redAccent;
+  int screenTime = 0;
+  int unsafeTime = 0;
+  int alertCount = 0;
+  double avgDistance = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    loadReports();
+  }
+
+  Future<void> loadReports() async {
+    try {
+
+      final Map<dynamic, dynamic> result =
+      await platform.invokeMethod("getReports");
+
+      setState(() {
+        screenTime = result["screenTime"];
+        unsafeTime = result["unsafeTime"];
+        alertCount = result["alerts"];
+        avgDistance = result["avgDistance"];
+      });
+
+    } catch (e) {
+      print("Error loading reports: $e");
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: Colors.black,
-      padding: const EdgeInsets.all(20),
-      child: ListView(
-        children: [
-          const Text(
-            "Analytics Overview",
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 25),
+  String formatTime(int millis) {
+    int seconds = millis ~/ 1000;
+    int minutes = seconds ~/ 60;
+    int hours = minutes ~/ 60;
 
-          // 📊 Bar Chart
-          SizedBox(
-            height: 200,
-            child: BarChart(
-              BarChartData(
-                backgroundColor: Colors.black,
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(show: false),
-                barGroups: [
-                  BarChartGroupData(x: 0, barRods: [
-                    BarChartRodData(
-                      toY: screenTime.toDouble(),
-                      color: Colors.blueAccent,
-                      width: 18,
-                      borderRadius: BorderRadius.circular(6),
-                    )
-                  ]),
-                  BarChartGroupData(x: 1, barRods: [
-                    BarChartRodData(
-                      toY: alerts.toDouble(),
-                      color: Colors.redAccent,
-                      width: 18,
-                      borderRadius: BorderRadius.circular(6),
-                    )
-                  ]),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 30),
-
-          _animatedCard(
-            title: "Screen Time (hrs)",
-            value: "$screenTime h",
-            icon: Icons.timer,
-          ),
-
-          const SizedBox(height: 20),
-
-          _animatedCard(
-            title: "Alerts Generated",
-            value: "$alerts",
-            icon: Icons.warning_amber_rounded,
-          ),
-
-          const SizedBox(height: 20),
-
-          _animatedCard(
-            title: "Posture Analysis",
-            value: posture,
-            icon: Icons.accessibility_new,
-            valueColor: getPostureColor(),
-          ),
-        ],
-      ),
-    );
+    return "${hours}h ${minutes % 60}m";
   }
 
-  Widget _animatedCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    Color valueColor = Colors.white,
-  }) {
-    return TweenAnimationBuilder(
-      duration: const Duration(milliseconds: 600),
-      tween: Tween<double>(begin: 0.8, end: 1),
-      builder: (context, scale, child) {
-        return Transform.scale(
-          scale: scale,
-          child: child,
-        );
-      },
-      child: Card(
-        color: Colors.grey[900],
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: ListTile(
-          leading: Icon(icon, color: Colors.blueAccent, size: 28),
-          title: Text(
-            title,
-            style: const TextStyle(color: Colors.white70),
-          ),
-          trailing: Text(
-            value,
-            style: TextStyle(
-              color: valueColor,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+      appBar: AppBar(title: Text("Vision Guard Report")),
+
+      body: Padding(
+        padding: EdgeInsets.all(20),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+
+            Text("Today's Eye Health",
+                style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold)),
+
+            SizedBox(height: 30),
+
+            Text("Screen Time: ${formatTime(screenTime)}",
+                style: TextStyle(fontSize: 18)),
+
+            SizedBox(height: 10),
+
+            Text("Unsafe Time: ${formatTime(unsafeTime)}",
+                style: TextStyle(fontSize: 18)),
+
+            SizedBox(height: 10),
+
+            Text("Alerts: $alertCount",
+                style: TextStyle(fontSize: 18)),
+
+            SizedBox(height: 10),
+
+            Text("Average Distance: ${avgDistance.toStringAsFixed(1)} cm",
+                style: TextStyle(fontSize: 18)),
+          ],
         ),
       ),
     );

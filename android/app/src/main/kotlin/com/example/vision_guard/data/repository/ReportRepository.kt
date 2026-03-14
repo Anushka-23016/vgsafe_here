@@ -32,7 +32,14 @@ class ReportRepository(context: Context) {
             .apply()
     }
 
-    // -------- GET VALUES (for future Reports screen) --------
+    // -------- SAVE AVERAGE DISTANCE --------
+    fun saveAverageDistance(distance: Float) {
+        prefs.edit()
+            .putFloat("average_distance_today", distance)
+            .apply()
+    }
+
+    // -------- GET VALUES (for Reports screen later) --------
     fun getScreenTime(): Long {
         return prefs.getLong("screen_time_today", 0L)
     }
@@ -43,5 +50,9 @@ class ReportRepository(context: Context) {
 
     fun getAlertCount(): Int {
         return prefs.getInt("alert_count_today", 0)
+    }
+
+    fun getAverageDistance(): Float {
+        return prefs.getFloat("average_distance_today", 0f)
     }
 }
