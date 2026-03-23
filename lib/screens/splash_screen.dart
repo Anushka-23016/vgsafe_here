@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/theme.dart';
-import 'main_navigation.dart';
+import 'welcome_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -12,69 +11,107 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
 
-  late AnimationController controller;
+  late AnimationController _controller;
   late Animation<double> fadeAnimation;
+  late Animation<double> scaleAnimation;
 
   @override
   void initState() {
     super.initState();
 
-    controller =
-        AnimationController(vsync: this, duration: const Duration(seconds: 2));
+
+    _controller =
+    AnimationController(vsync: this, duration: const Duration(seconds: 2));
 
     fadeAnimation =
-        CurvedAnimation(parent: controller, curve: Curves.easeInOut);
+    CurvedAnimation(parent: _controller, curve: Curves.easeIn);
 
-    controller.forward();
+    scaleAnimation =
+    Tween<double>(begin: 0.6, end: 1).animate(
+    CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+    );
+
+    _controller.forward();
 
     Future.delayed(const Duration(seconds: 3), () {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const MainNavigation()),
-      );
+    Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+    builder: (_) => const WelcomeScreen(),
+    ),
+    );
     });
+
+
   }
 
   @override
   void dispose() {
-    controller.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
-      body: Center(
-        child: FadeTransition(
-          opacity: fadeAnimation,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.remove_red_eye_outlined,
-                size: 80,
-                color: AppTheme.primary,
-              ),
-              const SizedBox(height: 20),
-              Text(
-                "VisionGuard",
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "Protecting your vision intelligently",
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: AppTheme.textSecondary),
-              ),
-            ],
-          ),
-        ),
-      ),
+    body: Container(
+    decoration: const BoxDecoration(
+    gradient: LinearGradient(
+    colors: [
+    Color(0xFF1E3C72),
+    Color(0xFF2A5298),
+    ],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    ),
+    ),
+
+    child: Center(
+    child: FadeTransition(
+    opacity: fadeAnimation,
+
+    child: ScaleTransition(
+    scale: scaleAnimation,
+
+    child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: const [
+
+    Icon(
+    Icons.remove_red_eye,
+    size: 100,
+    color: Colors.white,
+    ),
+
+    SizedBox(height: 20),
+
+    Text(
+    "VisionGuard",
+    style: TextStyle(
+    fontSize: 32,
+    fontWeight: FontWeight.bold,
+    color: Colors.white,
+    ),
+    ),
+
+    SizedBox(height: 10),
+
+    Text(
+    "Protecting your vision intelligently",
+    style: TextStyle(
+    fontSize: 14,
+    color: Colors.white70,
+    ),
+    ),
+    ],
+    ),
+    ),
+    ),
+    ),
+    ),
     );
+
+
   }
 }

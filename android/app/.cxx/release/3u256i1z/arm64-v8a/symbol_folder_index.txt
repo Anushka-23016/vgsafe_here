@@ -1,0 +1,1 @@
+C:\Users\user\AndroidStudioProjects\vision_guard2March\android\app\build\intermediates\cxx\release\3u256i1z\obj\arm64-v8a

@@ -23,7 +23,7 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
   @override
   void initState() {
     super.initState();
-    initPermissionsAndStart();
+
   }
 
   Future<void> initPermissionsAndStart() async {
