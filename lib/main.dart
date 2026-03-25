@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'core/theme.dart';
 import 'screens/splash_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/main_navigation.dart';
+import 'screens/parent_main_navigation.dart';
+import 'database/database_helper.dart';
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-void main() {
+  await Firebase.initializeApp();
+
   runApp(const VisionGuardApp());
 }
 
@@ -16,30 +25,69 @@ class VisionGuardApp extends StatefulWidget {
 }
 
 class _VisionGuardAppState extends State<VisionGuardApp> {
-
-  // MUST match Android MethodChannel
   static const platform = MethodChannel('vision_guard/methods');
+
+  bool? isLoggedIn;
+  String role = "User";
 
   @override
   void initState() {
     super.initState();
-
+    setupMethodChannel();
+    initApp();
   }
 
-  Future<void> initPermissionsAndStart() async {
-
-    // Request camera permission
+  // ✅ INIT EVERYTHING (no change to your logic, just structured)
+  Future<void> initApp() async {
     await Permission.camera.request();
-
-    // Request notification permission (Android 13+)
     await Permission.notification.request();
 
-    // Overlay permission (needed for alerts)
     if (!await Permission.systemAlertWindow.isGranted) {
       await openAppSettings();
     }
 
-    // Start Android monitoring service
+    await checkLogin();
+  }
+  // ✅ CHECK LOGIN STATE
+  Future<void> checkLogin() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    setState(() {
+      isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+      role = prefs.getString('role') ?? "User";
+    });
+  }
+  void setupMethodChannel() {
+    platform.setMethodCallHandler((call) async {
+      if (call.method == "onDistanceUpdate") {
+        try {
+          double distance = (call.arguments["distance"] as num).toDouble();
+          bool alert = call.arguments["alert"] as bool;
+          int screenTime = (call.arguments["screenTime"] as num).toInt();
+
+          await DatabaseHelper.insertReport(
+            distance: distance,
+            alerts: alert ? 1 : 0, // 🔥 FIX
+            screenTime: screenTime,
+          );
+
+          print("🔥 DATA SAVED: $distance");
+        } catch (e) {
+          print("❌ Error saving data: $e");
+        }
+      }
+    });
+  }
+
+  Future<void> initPermissionsAndStart() async {
+
+    await Permission.camera.request();
+    await Permission.notification.request();
+
+    if (!await Permission.systemAlertWindow.isGranted) {
+      await openAppSettings();
+    }
+
     startService();
   }
 
@@ -54,11 +102,27 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
 
   @override
   Widget build(BuildContext context) {
+
+    // ⏳ While checking login → show splash
+    if (isLoggedIn == null) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        home: const SplashScreen(),
+      );
+    }
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'VisionGuard',
       theme: AppTheme.lightTheme,
-      home: const SplashScreen(),
+
+      // ✅ AUTO NAVIGATION BASED ON LOGIN
+      home: isLoggedIn!
+          ? (role == "User"
+          ? const MainNavigation()
+          : const ParentMainNavigation())
+          : const LoginScreen(),
     );
   }
 }

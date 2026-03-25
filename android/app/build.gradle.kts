@@ -1,8 +1,9 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    // Note: KSP is removed for the demo as we discussed
     id("dev.flutter.flutter-gradle-plugin")
+
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -32,17 +33,21 @@ android {
 }
 
 dependencies {
-    implementation("androidx.camera:camera-camera2:1.3.1")
+    // Material UI
     implementation("com.google.android.material:material:1.12.0")
+
+    // Kotlin
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.2.20")
 
-    // ML Kit & Camera
+
     implementation("androidx.camera:camera-camera2:1.3.1")
-    implementation("com.google.mlkit:face-detection:16.1.6")
     implementation("androidx.camera:camera-view:1.3.1")
     implementation("androidx.camera:camera-lifecycle:1.3.1")
 
-    // Lifecycle (required for LifecycleService)
+    // ML Kit
+    implementation("com.google.mlkit:face-detection:16.1.6")
+
+    // Lifecycle (for service)
     implementation("androidx.lifecycle:lifecycle-service:2.8.4")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
     implementation("androidx.lifecycle:lifecycle-process:2.8.4")

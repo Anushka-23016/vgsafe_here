@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ParentDashboard extends StatefulWidget {
   const ParentDashboard({super.key});
@@ -13,15 +14,32 @@ class _ParentDashboardState extends State<ParentDashboard>
 
   late AnimationController _blinkController;
 
+  String childName = "";
+  int childAge = 0;
+  bool hasChild = false;
+
   @override
   void initState() {
     super.initState();
+
     _blinkController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
       lowerBound: 0.3,
       upperBound: 1.0,
     )..repeat(reverse: true);
+
+    loadChildData();
+  }
+
+  Future<void> loadChildData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    setState(() {
+      childName = prefs.getString('childName') ?? "";
+      childAge = prefs.getInt('childAge') ?? 0;
+      hasChild = prefs.getBool('childAdded') ?? false;
+    });
   }
 
   @override
@@ -63,6 +81,8 @@ class _ParentDashboardState extends State<ParentDashboard>
           padding: const EdgeInsets.all(20),
           child: ListView(
             children: [
+
+              // 🔹 STATUS CARD
               glassCard(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -89,18 +109,48 @@ class _ParentDashboardState extends State<ParentDashboard>
 
               const SizedBox(height: 20),
 
+              // 🔹 CHILD INFO CARD
+              glassCard(
+                child: hasChild
+                    ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Child",
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      "$childName (Age: $childAge)",
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                )
+                    : const Text(
+                  "No child added yet",
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // 🔹 TOTAL CHILDREN
               glassCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
+                  children: [
+                    const Text(
                       "Total Children",
                       style: TextStyle(color: Colors.white70),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
-                      "2",
-                      style: TextStyle(
+                      hasChild ? "1" : "0",
+                      style: const TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -112,6 +162,7 @@ class _ParentDashboardState extends State<ParentDashboard>
 
               const SizedBox(height: 20),
 
+              // 🔹 ALERTS (still static for now)
               glassCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,7 +173,7 @@ class _ParentDashboardState extends State<ParentDashboard>
                     ),
                     SizedBox(height: 8),
                     Text(
-                      "23",
+                      "0",
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,

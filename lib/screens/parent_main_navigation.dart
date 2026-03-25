@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
 import 'parent_dashboard.dart';
 import 'reports_page.dart';
 import 'child_report_list_page.dart';
+import 'parent_settings_page.dart';
+import 'eye_exercise_page.dart';
 
 class ParentMainNavigation extends StatefulWidget {
   const ParentMainNavigation({super.key});
@@ -15,10 +18,13 @@ class _ParentMainNavigationState extends State<ParentMainNavigation> {
 
 
   final List<Widget> _pages = [
-    ParentDashboard(),
-    ReportsPage(),
-    ChildReportListPage(),
+    const ParentDashboard(),
+    const ReportsPage(),
+    const ChildReportListPage(),
+    const EyeExercisePage(),
+    const ParentSettingsPage(),
   ];
+
 
   String _getTitle() {
     switch (_selectedIndex) {
@@ -28,6 +34,10 @@ class _ParentMainNavigationState extends State<ParentMainNavigation> {
         return "Reports";
       case 2:
         return "Child Reports";
+      case 3:
+        return "Eye Exercise";
+      case 4:
+        return "Settings";
       default:
         return "";
     }
@@ -37,6 +47,7 @@ class _ParentMainNavigationState extends State<ParentMainNavigation> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
+
       appBar: AppBar(
         title: Text(
           _getTitle(),
@@ -46,7 +57,9 @@ class _ParentMainNavigationState extends State<ParentMainNavigation> {
         elevation: 0,
         centerTitle: true,
       ),
+
       body: _pages[_selectedIndex],
+
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: (index) {
@@ -58,6 +71,8 @@ class _ParentMainNavigationState extends State<ParentMainNavigation> {
         selectedItemColor: Colors.blueAccent,
         unselectedItemColor: Colors.grey,
         type: BottomNavigationBarType.fixed,
+
+
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.dashboard),
@@ -70,6 +85,14 @@ class _ParentMainNavigationState extends State<ParentMainNavigation> {
           BottomNavigationBarItem(
             icon: Icon(Icons.family_restroom),
             label: "Child",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.visibility), // 👁
+            label: "Exercise",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings),
+            label: "Settings",
           ),
         ],
       ),

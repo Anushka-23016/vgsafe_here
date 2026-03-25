@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "86047132188",
+    "project_id": "visionguard-eaa5b",
+    "storage_bucket": "visionguard-eaa5b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:86047132188:android:01f45260b626a628a1add9",
+        "android_client_info": {
+          "package_name": "com.example.vision_guard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAI8defRJVHLKI5NVzK8e35gPXC9_kwvU4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/theme.dart';
-import '../database/database_helper.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -10,161 +9,146 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
 
-  final TextEditingController nameController = TextEditingController();
-  final TextEditingController emailController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
+  bool isLoading = false;
 
+  // 🔐 REGISTER FUNCTION
   Future<void> registerUser() async {
+    String email = emailController.text.trim();
+    String password = passwordController.text.trim();
+    String confirmPassword = confirmPasswordController.text.trim();
 
-
-    if (nameController.text.isEmpty ||
-    emailController.text.isEmpty ||
-    passwordController.text.isEmpty) {
-
-    ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text("Please fill all fields")),
-    );
-    return;
+    if (email.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+      showMessage("Please fill all fields");
+      return;
     }
 
-    await DatabaseHelper.insertUser({
-    "name": nameController.text,
-    "email": emailController.text,
-    "password": passwordController.text,
-    });
+    if (password != confirmPassword) {
+      showMessage("Passwords do not match");
+      return;
+    }
 
+    setState(() => isLoading = true);
+
+    try {
+      UserCredential userCredential =
+      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      // ✅ Send verification email
+      await userCredential.user!.sendEmailVerification();
+
+      showMessage("Verification email sent! Check your inbox 📩");
+
+      // 🔙 Go back to login
+      Navigator.pop(context);
+
+    } on FirebaseAuthException catch (e) {
+      showMessage(e.message ?? "Registration failed");
+    } catch (e) {
+      showMessage("Something went wrong");
+    }
+
+    setState(() => isLoading = false);
+  }
+
+  // 🔔 Snackbar helper
+  void showMessage(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text("Account Created Successfully")),
+      SnackBar(content: Text(msg)),
     );
-
-    Navigator.pop(context);
-
-
   }
 
   @override
   Widget build(BuildContext context) {
-
-
     return Scaffold(
-    resizeToAvoidBottomInset: true,
+      appBar: AppBar(
+        title: const Text("Register"),
+      ),
 
-    appBar: AppBar(
-    elevation: 0,
-    backgroundColor: Colors.transparent,
-    iconTheme: const IconThemeData(color: Colors.black),
-    ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
 
-    body: GestureDetector(
-    onTap: () {
-    FocusScope.of(context).unfocus();
-    },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
 
-    child: SingleChildScrollView(
-    padding: const EdgeInsets.symmetric(horizontal: 28),
+            const Text(
+              "Create Account",
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+            ),
 
-    child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
+            const SizedBox(height: 30),
 
-    const SizedBox(height: 20),
+            // 📧 EMAIL
+            TextField(
+              controller: emailController,
+              decoration: const InputDecoration(
+                labelText: "Email",
+                border: OutlineInputBorder(),
+              ),
+            ),
 
-    Text(
-    "Create Account",
-    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-    fontWeight: FontWeight.bold,
-    color: AppTheme.textPrimary,
-    ),
-    ),
+            const SizedBox(height: 15),
 
-    const SizedBox(height: 8),
+            // 🔒 PASSWORD
+            TextField(
+              controller: passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: "Password",
+                border: OutlineInputBorder(),
+              ),
+            ),
 
-    Text(
-    "Start protecting your vision today",
-    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-    color: AppTheme.textSecondary,
-    ),
-    ),
+            const SizedBox(height: 15),
 
-    const SizedBox(height: 40),
+            // 🔒 CONFIRM PASSWORD
+            TextField(
+              controller: confirmPasswordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: "Confirm Password",
+                border: OutlineInputBorder(),
+              ),
+            ),
 
-    TextField(
-    controller: nameController,
-    autofocus: false,
-    decoration: const InputDecoration(
-    labelText: "Full Name",
-    prefixIcon: Icon(Icons.person_outline),
-    ),
-    ),
+            const SizedBox(height: 25),
 
-    const SizedBox(height: 20),
+            // 🚀 REGISTER BUTTON
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: isLoading ? null : registerUser,
+                child: isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text("Register"),
+              ),
+            ),
 
-    TextField(
-    controller: emailController,
-    keyboardType: TextInputType.emailAddress,
-    autofocus: false,
-    decoration: const InputDecoration(
-    labelText: "Email",
-    prefixIcon: Icon(Icons.email_outlined),
-    ),
-    ),
+            const SizedBox(height: 20),
 
-    const SizedBox(height: 20),
-
-    TextField(
-    controller: passwordController,
-    obscureText: true,
-    autofocus: false,
-    decoration: const InputDecoration(
-    labelText: "Password",
-    prefixIcon: Icon(Icons.lock_outline),
-    ),
-    ),
-
-    const SizedBox(height: 30),
-
-    SizedBox(
-    width: double.infinity,
-    height: 55,
-    child: ElevatedButton(
-    onPressed: registerUser,
-    style: ElevatedButton.styleFrom(
-    backgroundColor: AppTheme.primary,
-    shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(14),
-    ),
-    ),
-    child: const Text(
-    "Create Account",
-    style: TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
-    ),
-    ),
-    ),
-    ),
-
-    const SizedBox(height: 20),
-
-    Center(
-    child: TextButton(
-    onPressed: () {
-    Navigator.pop(context);
-    },
-    child: Text(
-    "Already have an account? Sign In",
-    style: TextStyle(color: AppTheme.primary),
-    ),
-    ),
-    ),
-
-    const SizedBox(height: 30),
-    ],
-    ),
-    ),
-    ),
+            // 🔁 GO TO LOGIN
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text("Already have an account? "),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text("Login"),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
-
   }
 }

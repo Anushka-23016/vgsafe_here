@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import 'user_dashboard.dart';
 import 'reports_page.dart';
 import 'settings_page.dart';
+import 'eye_exercise_page.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -13,11 +15,14 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _selectedIndex = 0;
 
+
   final List<Widget> _pages = [
-    UserDashboard(),
-    ReportsPage(),
-    SettingsPage(),
+    const UserDashboard(),
+    const ReportsPage(),
+    const EyeExercisePage(),
+    const SettingsPage(),
   ];
+
 
   String _getTitle() {
     switch (_selectedIndex) {
@@ -26,6 +31,8 @@ class _MainNavigationState extends State<MainNavigation> {
       case 1:
         return "Reports";
       case 2:
+        return "Eye Exercise";
+      case 3:
         return "Settings";
       default:
         return "";
@@ -43,7 +50,6 @@ class _MainNavigationState extends State<MainNavigation> {
     return Scaffold(
       backgroundColor: Colors.black,
 
-      // 🔹 Dynamic AppBar
       appBar: AppBar(
         title: Text(
           _getTitle(),
@@ -66,6 +72,7 @@ class _MainNavigationState extends State<MainNavigation> {
         selectedItemColor: Colors.blueAccent,
         unselectedItemColor: Colors.grey,
         type: BottomNavigationBarType.fixed,
+
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
@@ -74,6 +81,10 @@ class _MainNavigationState extends State<MainNavigation> {
           BottomNavigationBarItem(
             icon: Icon(Icons.bar_chart),
             label: "Reports",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.visibility), // 👁
+            label: "Exercise",
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.settings),

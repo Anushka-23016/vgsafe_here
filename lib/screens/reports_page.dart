@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../database/database_helper.dart';
 
 class ReportsPage extends StatefulWidget {
+  const ReportsPage({super.key});
+
   @override
-  _ReportsPageState createState() => _ReportsPageState();
+  State<ReportsPage> createState() => _ReportsPageState();
 }
 
 class _ReportsPageState extends State<ReportsPage> {
-
-  static const platform = MethodChannel('vision_guard/reports');
-
-  int screenTime = 0;
-  int unsafeTime = 0;
-  int alertCount = 0;
-  double avgDistance = 0;
+  Map<String, dynamic> daily = {};
+  Map<String, dynamic> weekly = {};
+  Map<String, dynamic> monthly = {};
 
   @override
   void initState() {
@@ -22,68 +20,52 @@ class _ReportsPageState extends State<ReportsPage> {
   }
 
   Future<void> loadReports() async {
-    try {
+    final d = await DatabaseHelper.getDailyReport();
+    final w = await DatabaseHelper.getWeeklyReport();
+    final m = await DatabaseHelper.getMonthlyReport();
 
-      final Map<dynamic, dynamic> result =
-      await platform.invokeMethod("getReports");
-
-      setState(() {
-        screenTime = result["screenTime"];
-        unsafeTime = result["unsafeTime"];
-        alertCount = result["alerts"];
-        avgDistance = result["avgDistance"];
-      });
-
-    } catch (e) {
-      print("Error loading reports: $e");
-    }
+    setState(() {
+      daily = d;
+      weekly = w;
+      monthly = m;
+    });
   }
 
-  String formatTime(int millis) {
-    int seconds = millis ~/ 1000;
-    int minutes = seconds ~/ 60;
-    int hours = minutes ~/ 60;
+  Widget reportCard(String title, Map<String, dynamic> data) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 10),
+      elevation: 4,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Text(title,
+                style:
+                const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
 
-    return "${hours}h ${minutes % 60}m";
+            Text("Alerts: ${data["alerts"] ?? 0}"),
+            Text("Screen Time: ${data["screenTime"] ?? 0} sec"),
+            Text("Avg Distance: ${(data["avgDistance"] ?? 0).toStringAsFixed(1)} cm"),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-      appBar: AppBar(title: Text("Vision Guard Report")),
+      appBar: AppBar(title: const Text("Reports")),
 
-      body: Padding(
-        padding: EdgeInsets.all(20),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: RefreshIndicator(
+        onRefresh: loadReports,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-
-            Text("Today's Eye Health",
-                style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold)),
-
-            SizedBox(height: 30),
-
-            Text("Screen Time: ${formatTime(screenTime)}",
-                style: TextStyle(fontSize: 18)),
-
-            SizedBox(height: 10),
-
-            Text("Unsafe Time: ${formatTime(unsafeTime)}",
-                style: TextStyle(fontSize: 18)),
-
-            SizedBox(height: 10),
-
-            Text("Alerts: $alertCount",
-                style: TextStyle(fontSize: 18)),
-
-            SizedBox(height: 10),
-
-            Text("Average Distance: ${avgDistance.toStringAsFixed(1)} cm",
-                style: TextStyle(fontSize: 18)),
+            reportCard("📅 Daily Report", daily),
+            reportCard("📆 Weekly Report", weekly),
+            reportCard("📊 Monthly Report", monthly),
           ],
         ),
       ),

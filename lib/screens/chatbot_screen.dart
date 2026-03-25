@@ -1,6 +1,5 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import '../services/chat_service.dart';
 
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
@@ -11,145 +10,90 @@ class ChatbotScreen extends StatefulWidget {
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
 
-  final TextEditingController controller = TextEditingController();
-
+  final TextEditingController _controller = TextEditingController();
   List<Map<String, String>> messages = [];
 
-  final String apiKey ="AIzaSyBcMISZ5_WHsvKBRQY43MwG2z5kQKu-EG8";
+  bool isLoading = false;
 
-  Future<String> sendMessage(String message) async {
-    try {
+  void sendMessage() async {
+    if (_controller.text.trim().isEmpty) return;
 
-    final url = Uri.parse(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=$apiKey"
-    );
+    String userMessage = _controller.text;
 
-    final response = await http.post(
-    url,
-    headers: {
-    "Content-Type": "application/json",
-    },
-    body: jsonEncode({
-    "contents": [
-    {
-    "parts": [
-    {"text": message}
-    ]
-    }
-    ]
-    }),
-    );
+    setState(() {
+      messages.add({"role": "user", "text": userMessage});
+      isLoading = true;
+    });
 
-    if (response.statusCode == 200) {
-    final data = jsonDecode(response.body);
-    return data["candidates"][0]["content"]["parts"][0]["text"];
-    } else {
-    return "Error: Unable to get response";
-    }
+    _controller.clear();
 
-    } catch (e) {
-    return "Something went wrong";
-    }
+    String reply = await ChatService.sendMessage(userMessage);
 
+    setState(() {
+      messages.add({"role": "bot", "text": reply});
+      isLoading = false;
+    });
   }
 
-  void handleSend() async {
+  Widget buildMessage(Map<String, String> msg) {
+    bool isUser = msg["role"] == "user";
 
-    String userMessage = controller.text.trim();
-
-    if (userMessage.isEmpty) return;
-
-    setState(() {
-    messages.add({"role": "user", "text": userMessage});
-    });
-
-    controller.clear();
-
-    String botReply = await sendMessage(userMessage);
-
-    setState(() {
-    messages.add({"role": "bot", "text": botReply});
-    });
-
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isUser ? Colors.blueAccent : Colors.grey.shade300,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          msg["text"]!,
+          style: TextStyle(color: isUser ? Colors.white : Colors.black),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-    appBar: AppBar(
-    title: const Text("VisionGuard AI"),
-    ),
+      appBar: AppBar(title: const Text("Eye Care Chatbot")),
 
-    body: Column(
-    children: [
+      body: Column(
+        children: [
 
-    Expanded(
-    child: ListView.builder(
-    itemCount: messages.length,
-    itemBuilder: (context, index) {
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(10),
+              children: messages.map(buildMessage).toList(),
+            ),
+          ),
 
-    bool isUser = messages[index]["role"] == "user";
+          if (isLoading)
+            const Padding(
+              padding: EdgeInsets.all(8),
+              child: CircularProgressIndicator(),
+            ),
 
-    return Container(
-    alignment: isUser
-    ? Alignment.centerRight
-        : Alignment.centerLeft,
-    padding: const EdgeInsets.all(10),
-
-    child: Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-    color: isUser
-    ? Colors.blue
-        : Colors.grey.shade300,
-    borderRadius: BorderRadius.circular(10),
-    ),
-
-    child: Text(
-    messages[index]["text"] ?? "",
-    style: TextStyle(
-    color: isUser
-    ? Colors.white
-        : Colors.black,
-    ),
-    ),
-    ),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  decoration: const InputDecoration(
+                    hintText: "Ask about eye health...",
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.send),
+                onPressed: sendMessage,
+              )
+            ],
+          )
+        ],
+      ),
     );
-    },
-    ),
-    ),
-
-    Padding(
-    padding: const EdgeInsets.all(8),
-
-    child: Row(
-    children: [
-
-    Expanded(
-    child: TextField(
-    controller: controller,
-    decoration: const InputDecoration(
-    hintText: "Ask something...",
-    border: OutlineInputBorder(),
-    ),
-    ),
-    ),
-
-    const SizedBox(width: 8),
-
-    IconButton(
-    icon: const Icon(Icons.send),
-    onPressed: handleSend,
-    ),
-
-    ],
-    ),
-    ),
-
-    ],
-    ),
-    );
-
   }
 }

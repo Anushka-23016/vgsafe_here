@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.embedding.engine.FlutterEngineCache
 
 class MainActivity : FlutterActivity() {
 
@@ -22,26 +23,20 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        FlutterEngineCache.getInstance().put("my_engine_id", flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "vision_guard/reports"
+            CHANNEL
         ).setMethodCallHandler { call, result ->
 
-            if (call.method == "getReports") {
+            when (call.method) {
 
-                val repo = com.example.vision_guard.data.repository.ReportRepository(this)
+                "startService" -> {
+                    checkPermissionsAndStartService()
+                    result.success("Service Started")
+                }
 
-                val data = mapOf(
-                    "screenTime" to repo.getScreenTime(),
-                    "unsafeTime" to repo.getUnsafeTime(),
-                    "alerts" to repo.getAlertCount(),
-                    "avgDistance" to repo.getAverageDistance()
-                )
-
-                result.success(data)
-
-            } else {
-                result.notImplemented()
+                else -> result.notImplemented()
             }
         }
     }
@@ -111,11 +106,4 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    override fun onResume() {
-        super.onResume()
-        // Only try starting service after overlay granted
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Settings.canDrawOverlays(this)) {
-            checkPermissionsAndStartService()
-        }
     }
-}

@@ -4,10 +4,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("com.android.tools.build:gradle:8.11.1")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20")
-        // We use a broader versioning rule here to let Gradle find it
-        //classpath("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.2.20-1.0.11")
+        classpath("com.google.gms:google-services:4.3.15")
     }
 }
 
@@ -16,8 +13,4 @@ allprojects {
         google()
         mavenCentral()
     }
-}
-
-tasks.register<Delete>("clean") {
-    delete(rootProject.layout.buildDirectory)
 }

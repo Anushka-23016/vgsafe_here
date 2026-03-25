@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import '../core/theme.dart';
-import '../database/database_helper.dart';
-import 'register_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import 'main_navigation.dart';
 import 'parent_main_navigation.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -14,265 +14,197 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
 
-  static const platform = MethodChannel('vision_guard/methods');
+  bool isLoading = false;
+  String role = "User"; // default
 
-  final _formKey = GlobalKey<FormState>();
-
-  String selectedRole = "User";
-  bool obscurePassword = true;
-
-  final TextEditingController emailController = TextEditingController();
-  final TextEditingController passwordController = TextEditingController();
-
+  // 🔐 LOGIN FUNCTION
   Future<void> loginUser() async {
+    String email = emailController.text.trim();
+    String password = passwordController.text.trim();
 
-    if (!_formKey.currentState!.validate()) return;
+    if (email.isEmpty || password.isEmpty) {
+      showMessage("Please enter email & password");
+      return;
+    }
 
-    var result = await DatabaseHelper.loginUser(
-    emailController.text,
-    passwordController.text,
-    );
-
-    if (result.isNotEmpty) {
+    setState(() => isLoading = true);
 
     try {
-    //await platform.invokeMethod('startService');
-    } catch (_) {}
+      UserCredential userCredential =
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
 
-    if (selectedRole == "User") {
+      User? user = userCredential.user;
 
-    Navigator.pushReplacement(
-    context,
-    MaterialPageRoute(builder: (_) => const MainNavigation()),
-    );
+      // ✅ Check email verification
+      if (user != null && user.emailVerified) {
+        // Save login state
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('isLoggedIn', true);
+        await prefs.setString('role', role);
 
-    } else {
+        // Navigate based on role
+        if (role == "User") {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const MainNavigation()),
+          );
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const ParentMainNavigation()),
+          );
+        }
+      } else {
+        showMessage("Please verify your email first 📩");
+        await FirebaseAuth.instance.signOut();
+      }
 
-    Navigator.pushReplacement(
-    context,
-    MaterialPageRoute(builder: (_) => const ParentMainNavigation()),
-    );
-
+    } on FirebaseAuthException catch (e) {
+      showMessage(e.message ?? "Login failed");
+    } catch (e) {
+      showMessage("Something went wrong");
     }
 
-    } else {
+    setState(() => isLoading = false);
+  }
 
+  // 🔁 RESET PASSWORD
+  Future<void> resetPassword() async {
+    String email = emailController.text.trim();
+
+    if (email.isEmpty) {
+      showMessage("Enter your email first");
+      return;
+    }
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+
+      showMessage("Password reset email sent 📩");
+    } catch (e) {
+      showMessage("Error sending reset email");
+    }
+  }
+
+  void showMessage(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text("Invalid email or password")),
+      SnackBar(content: Text(msg)),
     );
-
-    }
-
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-    resizeToAvoidBottomInset: true,
+      appBar: AppBar(
+        title: const Text("Login"),
+      ),
 
-    appBar: AppBar(
-    backgroundColor: Colors.transparent,
-    elevation: 0,
-    iconTheme: IconThemeData(color: AppTheme.textPrimary),
-    ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
 
-    body: GestureDetector(
-    onTap: () {
-    FocusScope.of(context).unfocus();
-    },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
 
-    child: SingleChildScrollView(
-    padding: const EdgeInsets.symmetric(horizontal: 28),
+            const Text(
+              "Welcome Back",
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+            ),
 
-    child: Form(
-    key: _formKey,
+            const SizedBox(height: 30),
 
-    child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
+            // 📧 EMAIL
+            TextField(
+              controller: emailController,
+              decoration: const InputDecoration(
+                labelText: "Email",
+                border: OutlineInputBorder(),
+              ),
+            ),
 
-    const SizedBox(height: 20),
+            const SizedBox(height: 15),
 
-    Center(
-    child: Icon(
-    Icons.remove_red_eye_outlined,
-    size: 70,
-    color: AppTheme.primary,
-    ),
-    ),
+            // 🔒 PASSWORD
+            TextField(
+              controller: passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: "Password",
+                border: OutlineInputBorder(),
+              ),
+            ),
 
-    const SizedBox(height: 30),
+            const SizedBox(height: 20),
 
-    Text(
-    "Login",
-    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-    fontWeight: FontWeight.bold,
-    color: AppTheme.textPrimary,
-    ),
-    ),
+            // 👤 ROLE SELECTOR
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text("Login as: "),
+                DropdownButton<String>(
+                  value: role,
+                  items: const [
+                    DropdownMenuItem(value: "User", child: Text("User")),
+                    DropdownMenuItem(value: "Parent", child: Text("Parent")),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      role = value!;
+                    });
+                  },
+                ),
+              ],
+            ),
 
-    const SizedBox(height: 8),
+            const SizedBox(height: 20),
 
-    Text(
-    "Login as User or Parent to continue",
-    style: TextStyle(color: AppTheme.textSecondary),
-    ),
+            // 🚀 LOGIN BUTTON
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: isLoading ? null : loginUser,
+                child: isLoading
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text("Login"),
+              ),
+            ),
 
-    const SizedBox(height: 25),
+            const SizedBox(height: 10),
 
-    Row(
-    children: [
-    Expanded(child: _roleButton("User")),
-    const SizedBox(width: 15),
-    Expanded(child: _roleButton("Parent")),
-    ],
-    ),
+            // 🔁 FORGOT PASSWORD
+            TextButton(
+              onPressed: resetPassword,
+              child: const Text("Forgot Password?"),
+            ),
 
-    const SizedBox(height: 30),
+            const SizedBox(height: 10),
 
-    TextFormField(
-    controller: emailController,
-    keyboardType: TextInputType.emailAddress,
-    autofocus: false,
-    validator: (value) {
-    if (value == null || value.isEmpty) {
-    return "Email is required";
-    }
-    if (!RegExp(r'\S+@\S+\.\S+').hasMatch(value)) {
-    return "Enter valid email";
-    }
-    return null;
-    },
-    decoration: InputDecoration(
-    labelText: "Email",
-    border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    ),
-    ),
-    ),
-
-    const SizedBox(height: 20),
-
-    TextFormField(
-    controller: passwordController,
-    obscureText: obscurePassword,
-    autofocus: false,
-    validator: (value) {
-    if (value == null || value.isEmpty) {
-    return "Password is required";
-    }
-    if (value.length < 6) {
-    return "Minimum 6 characters required";
-    }
-    return null;
-    },
-    decoration: InputDecoration(
-    labelText: "Password",
-    border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    ),
-    suffixIcon: IconButton(
-    icon: Icon(
-    obscurePassword
-    ? Icons.visibility_off
-        : Icons.visibility,
-    ),
-    onPressed: () {
-    setState(() {
-    obscurePassword = !obscurePassword;
-    });
-    },
-    ),
-    ),
-    ),
-
-    const SizedBox(height: 30),
-
-    SizedBox(
-    width: double.infinity,
-    height: 55,
-    child: ElevatedButton(
-    onPressed: loginUser,
-    style: ElevatedButton.styleFrom(
-    backgroundColor: AppTheme.primary,
-    shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(14),
-    ),
-    ),
-    child: const Text(
-    "Login",
-    style: TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
-    ),
-    ),
-    ),
-    ),
-
-    const SizedBox(height: 20),
-
-    Center(
-    child: TextButton(
-    onPressed: () {
-    Navigator.push(
-    context,
-    MaterialPageRoute(
-    builder: (_) => const RegisterScreen(),
-    ),
+            // 🔁 GO TO REGISTER
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text("Don't have an account? "),
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const RegisterScreen()),
+                    );
+                  },
+                  child: const Text("Register"),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
-    },
-    child: Text(
-    "Don’t have an account? Register",
-    style: TextStyle(color: AppTheme.primary),
-    ),
-    ),
-    ),
-
-    const SizedBox(height: 30),
-    ],
-    ),
-    ),
-    ),
-    ),
-    );
-
-
-    }
-
-  Widget _roleButton(String role) {
-
-
-    bool isSelected = selectedRole == role;
-
-    return GestureDetector(
-    onTap: () {
-    setState(() {
-    selectedRole = role;
-    });
-    },
-
-    child: Container(
-    padding: const EdgeInsets.symmetric(vertical: 14),
-
-    decoration: BoxDecoration(
-    color: isSelected ? AppTheme.primary : Colors.transparent,
-    borderRadius: BorderRadius.circular(12),
-    border: Border.all(color: AppTheme.primary),
-    ),
-
-    alignment: Alignment.center,
-
-    child: Text(
-    role,
-    style: TextStyle(
-    color: isSelected ? Colors.white : AppTheme.primary,
-    fontWeight: FontWeight.w600,
-    ),
-    ),
-    ),
-    );
-
   }
 }

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'login_screen.dart'; // ✅ make sure path is correct
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -11,6 +14,19 @@ class _SettingsPageState extends State<SettingsPage> {
   bool notifications = true;
   double eyeDistanceAlert = 50;
   bool darkMode = true;
+
+  // ✅ LOGOUT FUNCTION
+  Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.clear(); // remove login state
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +47,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: ListTile(
               leading: const CircleAvatar(
                 radius: 25,
-                backgroundImage: AssetImage('assets/profile.png'), // Add your profile image
+                backgroundImage: AssetImage('assets/profile.png'),
               ),
               title: const Text('Anubha Kumari', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               subtitle: const Text('Premium User', style: TextStyle(color: Colors.white70)),
@@ -118,6 +134,23 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
           ),
+
+          const SizedBox(height: 30),
+
+          // ✅ LOGOUT BUTTON (ONLY NEW ADDITION)
+          ElevatedButton.icon(
+            onPressed: logout,
+            icon: const Icon(Icons.logout),
+            label: const Text("Logout"),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              minimumSize: const Size(double.infinity, 50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+            ),
+          ),
+
           const SizedBox(height: 40),
         ],
       ),
