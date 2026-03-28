@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ParentDashboard extends StatefulWidget {
   const ParentDashboard({super.key});
@@ -12,7 +12,7 @@ class ParentDashboard extends StatefulWidget {
 class _ParentDashboardState extends State<ParentDashboard>
     with SingleTickerProviderStateMixin {
 
-  late AnimationController _blinkController;
+  late AnimationController _floatController;
 
   String childName = "";
   int childAge = 0;
@@ -22,11 +22,9 @@ class _ParentDashboardState extends State<ParentDashboard>
   void initState() {
     super.initState();
 
-    _blinkController = AnimationController(
+    _floatController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 1),
-      lowerBound: 0.3,
-      upperBound: 1.0,
+      duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
 
     loadChildData();
@@ -44,146 +42,134 @@ class _ParentDashboardState extends State<ParentDashboard>
 
   @override
   void dispose() {
-    _blinkController.dispose();
+    _floatController.dispose();
     super.dispose();
-  }
-
-  Widget glassCard({required Widget child}) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.2)),
-          ),
-          child: child,
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF1E3C72), Color(0xFF2A5298)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: ListView(
-            children: [
+    return Scaffold(
+      backgroundColor: const Color(0xFF1E3C72),
 
-              // 🔹 STATUS CARD
-              glassCard(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      "Monitoring Status",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+      body: SafeArea(
+        child: Center( // ✅ FULL SCREEN CENTERING
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min, // ✅ shrink to content
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+
+                /// 🔥 STATUS BUTTON
+                ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.greenAccent.shade400,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 16,
+                      horizontal: 40,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    elevation: 4,
+                  ),
+                  child: const Text(
+                    "Child Monitoring Active",
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+
+                /// ✨ TITLE
+                Text(
+                  "Stay Updated",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                /// ✨ SUBTEXT
+                Text(
+                  "Your child’s eye health at a glance",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    color: Colors.white.withOpacity(0.75),
+                    fontSize: 15,
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+
+                /// 👁️ FLOATING EYE
+                AnimatedBuilder(
+                  animation: _floatController,
+                  builder: (context, child) {
+                    return Transform.translate(
+                      offset: Offset(0, -10 + (_floatController.value * 20)),
+                      child: child,
+                    );
+                  },
+                  child: Container(
+                    height: 260,
+                    width: 260,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          Colors.white.withOpacity(0.28),
+                          Colors.blueAccent.withOpacity(0.18),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.remove_red_eye_rounded,
+                        size: 100,
                         color: Colors.white,
                       ),
                     ),
-                    FadeTransition(
-                      opacity: _blinkController,
-                      child: const Icon(
-                        Icons.circle,
-                        color: Colors.greenAccent,
-                        size: 14,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 40),
 
-              // 🔹 CHILD INFO CARD
-              glassCard(
-                child: hasChild
-                    ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "Child",
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "$childName (Age: $childAge)",
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                )
-                    : const Text(
-                  "No child added yet",
-                  style: TextStyle(color: Colors.white),
+                /// 👶 CHILD INFO
+                Text(
+                  hasChild
+                      ? "$childName (Age: $childAge)"
+                      : "No child added yet",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 6),
 
-              // 🔹 TOTAL CHILDREN
-              glassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "Total Children",
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      hasChild ? "1" : "0",
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
+                Text(
+                  "Total Children: ${hasChild ? 1 : 0}",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
                 ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // 🔹 ALERTS (still static for now)
-              glassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      "Total Alerts Today",
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      "0",
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

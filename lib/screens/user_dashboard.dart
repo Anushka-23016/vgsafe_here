@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'eye_exercise_page.dart';
-import '../database/database_helper.dart';
-import 'reports_page.dart';
 import 'chatbot_screen.dart';
+import '../database/database_helper.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 class UserDashboard extends StatefulWidget {
   const UserDashboard({super.key});
 
@@ -13,165 +12,93 @@ class UserDashboard extends StatefulWidget {
   State<UserDashboard> createState() => _UserDashboardState();
 }
 
-class _UserDashboardState extends State<UserDashboard> with TickerProviderStateMixin {
+class _UserDashboardState extends State<UserDashboard>
+    with SingleTickerProviderStateMixin {
 
   static const MethodChannel _methodChannel =
   MethodChannel('vision_guard/methods');
 
   bool isMonitoring = false;
-  double eyeDistance = 42;
-  int screenTime = 3;
-  String posture = "Good";
 
-  late AnimationController _blinkController;
-  late AnimationController _entryController;
+  late AnimationController _floatController;
 
   @override
   void initState() {
     super.initState();
 
-    _blinkController = AnimationController(
+    _floatController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 1),
-      lowerBound: 0.3,
-      upperBound: 1.0,
+      duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
-
-    _entryController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    )..forward();
   }
 
   @override
   void dispose() {
-    _blinkController.dispose();
-    _entryController.dispose();
+    _floatController.dispose();
     super.dispose();
   }
 
-  Color getPostureColor() {
-    switch (posture) {
-      case "Good":
-        return Colors.greenAccent;
-      case "Average":
-        return Colors.orangeAccent;
-      default:
-        return Colors.redAccent;
-    }
-  }
-
-  Widget glassCard({required Widget child}) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.12),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.2)),
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
-
-  Widget animatedWrapper(Widget child, int index) {
-    return FadeTransition(
-      opacity: CurvedAnimation(
-        parent: _entryController,
-        curve: Interval(0.1 * index, 1.0, curve: Curves.easeOut),
-      ),
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.2),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(
-            parent: _entryController,
-            curve: Interval(0.1 * index, 1.0, curve: Curves.easeOut),
-          ),
-        ),
-        child: child,
-      ),
-    );
-  }
-
   Future<void> startMonitoring() async {
-
     var cameraStatus = await Permission.camera.request();
-    if (!cameraStatus.isGranted) {
-      debugPrint("Camera permission denied");
-      return;
-    }
+    if (!cameraStatus.isGranted) return;
 
-    if (!await Permission.systemAlertWindow.isGranted) {
-      await Permission.systemAlertWindow.request();
-    }
+    await _methodChannel.invokeMethod('startService');
 
-    try {
-      await _methodChannel.invokeMethod('startService');
+    setState(() => isMonitoring = true);
 
-      setState(() {
-        isMonitoring = true;
-      });
-
-      await DatabaseHelper.insertReport(
-        alerts: 1,
-        screenTime: screenTime * 60,
-        distance: eyeDistance,
-      );
-
-    } on PlatformException catch (e) {
-      debugPrint("Error starting monitoring: ${e.message}");
-    }
+    await DatabaseHelper.insertReport(
+      alerts: 1,
+      screenTime: 180,
+      distance: 42,
+    );
   }
 
   Future<void> stopMonitoring() async {
-    try {
-      await _methodChannel.invokeMethod('stopMonitoring');
-
-      setState(() {
-        isMonitoring = false;
-      });
-
-    } on PlatformException catch (e) {
-      debugPrint("Error stopping monitoring: ${e.message}");
-    }
+    await _methodChannel.invokeMethod('stopMonitoring');
+    setState(() => isMonitoring = false);
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       backgroundColor: const Color(0xFF1E3C72),
 
+      /// 🤖 Chatbot
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: Colors.white,
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ChatbotScreen()),
+          );
+        },
+        child: const Icon(Icons.smart_toy, color: Colors.black),
+      ),
+
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min, // 🔥 center vertically
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
 
-          child: ListView(
-            children: [
-
-              animatedWrapper(
+                /// 🔥 BUTTON
                 ElevatedButton(
                   onPressed: () {
-                    if (!isMonitoring) {
-                      startMonitoring();
-                    } else {
-                      stopMonitoring();
-                    }
+                    isMonitoring ? stopMonitoring() : startMonitoring();
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                    isMonitoring ? Colors.redAccent : Colors.greenAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
+                    backgroundColor: Colors.greenAccent.shade400,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 16,
+                      horizontal: 40,
                     ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    elevation: 4,
                   ),
                   child: Text(
                     isMonitoring
@@ -179,209 +106,72 @@ class _UserDashboardState extends State<UserDashboard> with TickerProviderStateM
                         : "Start Monitoring",
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
                     ),
                   ),
                 ),
-                0,
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 40),
 
-              // 🔥 NEW BUTTON ADDED (REPORTS)
-              animatedWrapper(
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ReportsPage()),
+                /// ✨ TITLE
+                Text(
+                  "Stay Focused",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                /// ✨ SUBTEXT
+                Text(
+                  "Your vision matters more than you think",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    color: Colors.white.withOpacity(0.75),
+                    fontSize: 15,
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+
+                /// 👁️ FLOATING EYE
+                AnimatedBuilder(
+                  animation: _floatController,
+                  builder: (context, child) {
+                    return Transform.translate(
+                      offset: Offset(0, -10 + (_floatController.value * 20)),
+                      child: child,
                     );
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blueAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
+                  child: Container(
+                    height: 260,
+                    width: 260,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          Colors.white.withOpacity(0.28),
+                          Colors.blueAccent.withOpacity(0.18),
+                          Colors.transparent,
+                        ],
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    "View Reports",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                1,
-              ),
-
-              const SizedBox(height: 20),
-              animatedWrapper(
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ChatbotScreen()),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purpleAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: const Text(
-                    "Chat with AI",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                    child: const Center(
+                      child: Icon(
+                        Icons.remove_red_eye_rounded,
+                        size: 100,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
-                2, // next index
-              ),
-
-              const SizedBox(height: 20),
-
-              animatedWrapper(
-                glassCard(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        "Monitoring Status",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      FadeTransition(
-                        opacity: _blinkController,
-                        child: Icon(
-                          Icons.circle,
-                          color: isMonitoring
-                              ? Colors.greenAccent
-                              : Colors.redAccent,
-                          size: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                2,
-              ),
-
-              const SizedBox(height: 20),
-
-              animatedWrapper(
-                glassCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Eye-to-Screen Distance",
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        "$eyeDistance cm",
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                3,
-              ),
-
-              const SizedBox(height: 20),
-
-              animatedWrapper(
-                glassCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Posture Status",
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        posture,
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: getPostureColor(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                4,
-              ),
-
-              const SizedBox(height: 20),
-
-              animatedWrapper(
-                glassCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Today's Screen Time",
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        "$screenTime h",
-                        style: const TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                5,
-              ),
-
-              const SizedBox(height: 30),
-
-              animatedWrapper(
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const EyeExercisePage(),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.blueAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: const Text(
-                    "Start Eye Exercise",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                6,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

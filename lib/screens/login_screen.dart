@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'main_navigation.dart';
 import 'parent_main_navigation.dart';
@@ -14,13 +15,14 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
   bool isLoading = false;
-  String role = "User"; // default
+  String role = "User";
 
-  // 🔐 LOGIN FUNCTION
+  /// 🔐 LOGIN
   Future<void> loginUser() async {
     String email = emailController.text.trim();
     String password = passwordController.text.trim();
@@ -41,14 +43,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
       User? user = userCredential.user;
 
-      // ✅ Check email verification
       if (user != null && user.emailVerified) {
-        // Save login state
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool('isLoggedIn', true);
         await prefs.setString('role', role);
 
-        // Navigate based on role
         if (role == "User") {
           Navigator.pushReplacement(
             context,
@@ -61,20 +60,18 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
       } else {
-        showMessage("Please verify your email first 📩");
+        showMessage("Please verify your email first");
         await FirebaseAuth.instance.signOut();
       }
 
-    } on FirebaseAuthException catch (e) {
-      showMessage(e.message ?? "Login failed");
     } catch (e) {
-      showMessage("Something went wrong");
+      showMessage("Login failed");
     }
 
     setState(() => isLoading = false);
   }
 
-  // 🔁 RESET PASSWORD
+  /// 🔁 RESET PASSWORD
   Future<void> resetPassword() async {
     String email = emailController.text.trim();
 
@@ -83,13 +80,8 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-
-      showMessage("Password reset email sent 📩");
-    } catch (e) {
-      showMessage("Error sending reset email");
-    }
+    await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+    showMessage("Password reset email sent");
   }
 
   void showMessage(String msg) {
@@ -98,111 +90,199 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  /// ✨ INPUT STYLE
+  InputDecoration fieldStyle(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: Colors.white54),
+      filled: true,
+      fillColor: Colors.white.withOpacity(0.08),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
+  /// 🎯 ROLE SELECTOR
+  Widget roleSelector() {
+    return Row(
+      children: [
+
+        /// USER
+        Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => role = "User"),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(
+                color: role == "User"
+                    ? Colors.greenAccent.shade400
+                    : Colors.white.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                "User",
+                style: TextStyle(
+                  color: role == "User" ? Colors.black : Colors.white,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        const SizedBox(width: 10),
+
+        /// PARENT
+        Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => role = "Parent"),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(
+                color: role == "Parent"
+                    ? Colors.greenAccent.shade400
+                    : Colors.white.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                "Parent",
+                style: TextStyle(
+                  color: role == "Parent" ? Colors.black : Colors.white,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Login"),
-      ),
+      backgroundColor: const Color(0xFF1E3C72),
 
-      body: Padding(
-        padding: const EdgeInsets.all(20),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
 
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
+                      /// ✨ TITLE
+                      Text(
+                        "Welcome Back",
+                        style: GoogleFonts.poppins(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
 
-            const Text(
-              "Welcome Back",
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-            ),
+                      const SizedBox(height: 30),
 
-            const SizedBox(height: 30),
+                      /// 📧 EMAIL
+                      TextField(
+                        controller: emailController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: fieldStyle("Email"),
+                      ),
 
-            // 📧 EMAIL
-            TextField(
-              controller: emailController,
-              decoration: const InputDecoration(
-                labelText: "Email",
-                border: OutlineInputBorder(),
-              ),
-            ),
+                      const SizedBox(height: 15),
 
-            const SizedBox(height: 15),
+                      /// 🔒 PASSWORD
+                      TextField(
+                        controller: passwordController,
+                        obscureText: true,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: fieldStyle("Password"),
+                      ),
 
-            // 🔒 PASSWORD
-            TextField(
-              controller: passwordController,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: "Password",
-                border: OutlineInputBorder(),
-              ),
-            ),
+                      const SizedBox(height: 20),
 
-            const SizedBox(height: 20),
+                      /// ROLE TITLE
+                      const Text(
+                        "Login as",
+                        style: TextStyle(color: Colors.white70),
+                      ),
 
-            // 👤 ROLE SELECTOR
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text("Login as: "),
-                DropdownButton<String>(
-                  value: role,
-                  items: const [
-                    DropdownMenuItem(value: "User", child: Text("User")),
-                    DropdownMenuItem(value: "Parent", child: Text("Parent")),
-                  ],
-                  onChanged: (value) {
-                    setState(() {
-                      role = value!;
-                    });
-                  },
+                      const SizedBox(height: 10),
+
+                      /// ROLE SELECTOR
+                      roleSelector(),
+
+                      const SizedBox(height: 20),
+
+                      /// 🚀 LOGIN BUTTON
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: isLoading ? null : loginUser,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.greenAccent.shade400,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                          ),
+                          child: isLoading
+                              ? const CircularProgressIndicator(color: Colors.black)
+                              : const Text(
+                            "Login",
+                            style: TextStyle(color: Colors.black),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      /// FORGOT PASSWORD
+                      TextButton(
+                        onPressed: resetPassword,
+                        child: const Text(
+                          "Forgot Password?",
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                      ),
+
+                      /// REGISTER
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text(
+                            "No account? ",
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const RegisterScreen()),
+                              );
+                            },
+                            child: const Text("Register"),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 20),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            // 🚀 LOGIN BUTTON
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: isLoading ? null : loginUser,
-                child: isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text("Login"),
               ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // 🔁 FORGOT PASSWORD
-            TextButton(
-              onPressed: resetPassword,
-              child: const Text("Forgot Password?"),
-            ),
-
-            const SizedBox(height: 10),
-
-            // 🔁 GO TO REGISTER
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text("Don't have an account? "),
-                TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const RegisterScreen()),
-                    );
-                  },
-                  child: const Text("Register"),
-                ),
-              ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
