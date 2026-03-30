@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
+
 import 'core/theme.dart';
 import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_navigation.dart';
 import 'screens/parent_main_navigation.dart';
 import 'database/database_helper.dart';
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -34,21 +35,10 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
   void initState() {
     super.initState();
     setupMethodChannel();
-    initApp();
+    checkLogin();
   }
 
-  // ✅ INIT EVERYTHING (no change to your logic, just structured)
-  Future<void> initApp() async {
-    await Permission.camera.request();
-    await Permission.notification.request();
 
-    if (!await Permission.systemAlertWindow.isGranted) {
-      await openAppSettings();
-    }
-
-    await checkLogin();
-  }
-  // ✅ CHECK LOGIN STATE
   Future<void> checkLogin() async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -57,6 +47,8 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
       role = prefs.getString('role') ?? "User";
     });
   }
+
+
   void setupMethodChannel() {
     platform.setMethodCallHandler((call) async {
       if (call.method == "onDistanceUpdate") {
@@ -67,43 +59,22 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
 
           await DatabaseHelper.insertReport(
             distance: distance,
-            alerts: alert ? 1 : 0, // 🔥 FIX
+            alerts: alert ? 1 : 0,
             screenTime: screenTime,
           );
 
-          print("🔥 DATA SAVED: $distance");
+          debugPrint(" DATA SAVED: $distance");
         } catch (e) {
-          print("❌ Error saving data: $e");
+          debugPrint(" Error saving data: $e");
         }
       }
     });
   }
 
-  Future<void> initPermissionsAndStart() async {
-
-    await Permission.camera.request();
-    await Permission.notification.request();
-
-    if (!await Permission.systemAlertWindow.isGranted) {
-      await openAppSettings();
-    }
-
-    startService();
-  }
-
-  Future<void> startService() async {
-    try {
-      await platform.invokeMethod('startService');
-      print("Service started");
-    } catch (e) {
-      print("Error starting service: $e");
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
 
-    // ⏳ While checking login → show splash
+
     if (isLoggedIn == null) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -117,7 +88,7 @@ class _VisionGuardAppState extends State<VisionGuardApp> {
       title: 'VisionGuard',
       theme: AppTheme.lightTheme,
 
-      // ✅ AUTO NAVIGATION BASED ON LOGIN
+
       home: isLoggedIn!
           ? (role == "User"
           ? const MainNavigation()

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-import 'login_screen.dart'; // ✅ make sure path is correct
+import 'login_screen.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -11,15 +12,15 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  bool notifications = true;
-  double eyeDistanceAlert = 50;
-  bool darkMode = true;
 
-  // ✅ LOGOUT FUNCTION
+  /// ✅ GET CURRENT USER EMAIL
+  String get userEmail =>
+      FirebaseAuth.instance.currentUser?.email ?? "No Email";
+
+  /// 🔐 LOGOUT FUNCTION
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
-
-    await prefs.clear(); // remove login state
+    await prefs.clear();
 
     Navigator.pushAndRemoveUntil(
       context,
@@ -28,116 +29,96 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  /// 🔒 PRIVACY POLICY POPUP
+  void showPrivacyPolicy() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text("Privacy Policy"),
+        content: const SingleChildScrollView(
+          child: Text(
+            "VisionGuard uses your device camera only to measure the distance "
+                "between your face and screen for eye health monitoring.\n\n"
+                "⚠️ The app DOES NOT record, store, or share any images or videos.\n\n"
+                "All processing happens in real-time on your device.\n\n"
+                "Your privacy is fully protected.",
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("OK"),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[900],
+      backgroundColor: const Color(0xFF1E3C72),
+
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Settings', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+        centerTitle: true,
+        title: const Text(
+          'Settings',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        ),
       ),
+
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Profile Card
+
+          /// 👤 USER INFO CARD
           Card(
-            color: Colors.grey[850],
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            color: Colors.white.withOpacity(0.08),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: ListTile(
               leading: const CircleAvatar(
                 radius: 25,
-                backgroundImage: AssetImage('assets/profile.png'),
+                child: Icon(Icons.person),
               ),
-              title: const Text('Anubha Kumari', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              subtitle: const Text('Premium User', style: TextStyle(color: Colors.white70)),
-              trailing: IconButton(
-                icon: const Icon(Icons.edit, color: Colors.white),
-                onPressed: () {},
+              title: Text(
+                userEmail,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              subtitle: const Text(
+                'VisionGuard User',
+                style: TextStyle(color: Colors.white70),
               ),
             ),
           ),
+
           const SizedBox(height: 20),
 
-          // App Settings Section
-          const Text('App Settings', style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
-
+          /// 🔒 PRIVACY POLICY
           Card(
-            color: Colors.grey[850],
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Dark Mode', style: TextStyle(color: Colors.white)),
-                  value: darkMode,
-                  onChanged: (val) => setState(() => darkMode = val),
-                  secondary: const Icon(Icons.dark_mode, color: Colors.white),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.timer, color: Colors.white),
-                  title: const Text('Eye Distance Alert', style: TextStyle(color: Colors.white)),
-                  subtitle: Slider(
-                    activeColor: Colors.tealAccent,
-                    inactiveColor: Colors.white30,
-                    value: eyeDistanceAlert,
-                    min: 20,
-                    max: 100,
-                    divisions: 8,
-                    label: '${eyeDistanceAlert.round()} cm',
-                    onChanged: (val) => setState(() => eyeDistanceAlert = val),
-                  ),
-                ),
-              ],
+            color: Colors.white.withOpacity(0.08),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
             ),
-          ),
-          const SizedBox(height: 20),
-
-          // Notifications Section
-          const Text('Notifications', style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
-          Card(
-            color: Colors.grey[850],
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            child: SwitchListTile(
-              title: const Text('Enable Notifications', style: TextStyle(color: Colors.white)),
-              value: notifications,
-              onChanged: (val) => setState(() => notifications = val),
-              secondary: const Icon(Icons.notifications, color: Colors.white),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // About Section
-          const Text('About', style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
-          Card(
-            color: Colors.grey[850],
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            child: Column(
-              children: const [
-                ListTile(
-                  leading: Icon(Icons.info, color: Colors.white),
-                  title: Text('Version', style: TextStyle(color: Colors.white)),
-                  trailing: Text('1.0.0', style: TextStyle(color: Colors.white70)),
-                ),
-                Divider(color: Colors.white30),
-                ListTile(
-                  leading: Icon(Icons.help_outline, color: Colors.white),
-                  title: Text('Help & Support', style: TextStyle(color: Colors.white)),
-                ),
-                Divider(color: Colors.white30),
-                ListTile(
-                  leading: Icon(Icons.privacy_tip, color: Colors.white),
-                  title: Text('Privacy Policy', style: TextStyle(color: Colors.white)),
-                ),
-              ],
+            child: ListTile(
+              leading: const Icon(Icons.privacy_tip, color: Colors.white),
+              title: const Text(
+                'Privacy Policy',
+                style: TextStyle(color: Colors.white),
+              ),
+              onTap: showPrivacyPolicy,
             ),
           ),
 
           const SizedBox(height: 30),
 
-          // ✅ LOGOUT BUTTON (ONLY NEW ADDITION)
+          /// 🚪 LOGOUT BUTTON
           ElevatedButton.icon(
             onPressed: logout,
             icon: const Icon(Icons.logout),

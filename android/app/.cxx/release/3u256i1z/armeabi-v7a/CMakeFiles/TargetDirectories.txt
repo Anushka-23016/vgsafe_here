@@ -1,0 +1,2 @@
+C:/Users/user/AndroidStudioProjects/vision_guard2March/android/app/.cxx/release/3u256i1z/armeabi-v7a/CMakeFiles/edit_cache.dir
+C:/Users/user/AndroidStudioProjects/vision_guard2March/android/app/.cxx/release/3u256i1z/armeabi-v7a/CMakeFiles/rebuild_cache.dir

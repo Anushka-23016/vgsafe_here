@@ -5,6 +5,7 @@ import 'reports_page.dart';
 import 'child_report_list_page.dart';
 import 'parent_settings_page.dart';
 import 'eye_exercise_page.dart';
+import 'child_management_screen.dart';
 
 class ParentMainNavigation extends StatefulWidget {
   const ParentMainNavigation({super.key});
@@ -20,7 +21,7 @@ class _ParentMainNavigationState extends State<ParentMainNavigation> {
   final List<Widget> _pages = [
     const ParentDashboard(),
     const ReportsPage(),
-    const ChildReportListPage(),
+    const ChildManagementScreen(),
     const EyeExercisePage(),
     const ParentSettingsPage(),
   ];
@@ -33,7 +34,7 @@ class _ParentMainNavigationState extends State<ParentMainNavigation> {
       case 1:
         return "Reports";
       case 2:
-        return "Child Reports";
+        return "Manage Children";
       case 3:
         return "Eye Exercise";
       case 4:
@@ -87,7 +88,7 @@ class _ParentMainNavigationState extends State<ParentMainNavigation> {
             label: "Child",
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.visibility), // 👁
+            icon: Icon(Icons.visibility),
             label: "Exercise",
           ),
           BottomNavigationBarItem(

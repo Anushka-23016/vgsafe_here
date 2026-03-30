@@ -4,6 +4,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'chatbot_screen.dart';
 import '../database/database_helper.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/child_service.dart';
 
 class UserDashboard extends StatefulWidget {
   const UserDashboard({super.key});
@@ -20,6 +22,9 @@ class _UserDashboardState extends State<UserDashboard>
 
   bool isMonitoring = false;
 
+  /// 🔥 FIX: added missing variable
+  bool _dialogShown = false;
+
   late AnimationController _floatController;
 
   @override
@@ -30,6 +35,8 @@ class _UserDashboardState extends State<UserDashboard>
       vsync: this,
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
+
+    checkChildRequests(); // ✅ working
   }
 
   @override
@@ -38,6 +45,62 @@ class _UserDashboardState extends State<UserDashboard>
     super.dispose();
   }
 
+  /// 🔥 CHILD REQUEST LISTENER (FINAL FIXED)
+  void checkChildRequests() {
+    final userEmail = FirebaseAuth.instance.currentUser!.email!;
+
+    ChildService.getPendingRequests(userEmail).listen((snapshot) {
+
+      if (snapshot.docs.isEmpty) return;
+
+      /// 👉 Always take latest request
+      var doc = snapshot.docs.first;
+
+      /// 🔥 If dialog already visible, skip
+      if (_dialogShown) return;
+
+      _dialogShown = true;
+
+      Future.delayed(Duration.zero, () {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => AlertDialog(
+            title: const Text("Parent Request"),
+            content: Text(
+              "${doc['parentEmail']} wants to connect with you",
+            ),
+            actions: [
+
+              /// ❌ Reject
+              TextButton(
+                onPressed: () async {
+                  await ChildService.rejectRequest(doc.id);
+                  Navigator.pop(context);
+
+                  _dialogShown = false; // ✅ reset AFTER close
+                },
+                child: const Text("Reject"),
+              ),
+
+              /// ✅ Accept
+              TextButton(
+                onPressed: () async {
+                  await ChildService.acceptRequest(doc.id);
+                  Navigator.pop(context);
+
+                  _dialogShown = false; // ✅ reset AFTER close
+                },
+                child: const Text("Accept"),
+              ),
+            ],
+          ),
+        );
+      });
+    });
+  }
+
+  /// ▶️ START MONITORING
   Future<void> startMonitoring() async {
     var cameraStatus = await Permission.camera.request();
     if (!cameraStatus.isGranted) return;
@@ -53,6 +116,7 @@ class _UserDashboardState extends State<UserDashboard>
     );
   }
 
+  /// ⛔ STOP MONITORING
   Future<void> stopMonitoring() async {
     await _methodChannel.invokeMethod('stopMonitoring');
     setState(() => isMonitoring = false);
@@ -63,7 +127,7 @@ class _UserDashboardState extends State<UserDashboard>
     return Scaffold(
       backgroundColor: const Color(0xFF1E3C72),
 
-      /// 🤖 Chatbot
+      /// 🤖 Chatbot Button
       floatingActionButton: FloatingActionButton(
         backgroundColor: Colors.white,
         onPressed: () {
@@ -80,11 +144,11 @@ class _UserDashboardState extends State<UserDashboard>
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(
-              mainAxisSize: MainAxisSize.min, // 🔥 center vertically
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
 
-                /// 🔥 BUTTON
+                /// 🔥 START / STOP BUTTON
                 ElevatedButton(
                   onPressed: () {
                     isMonitoring ? stopMonitoring() : startMonitoring();
