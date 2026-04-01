@@ -11,6 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # 🎥 Video support (for MP4 exercises)
+  video_player: ^2.8.1
+
   # UI & Fonts
   google_fonts: ^8.0.0
   cupertino_icons: ^1.0.8
@@ -50,10 +53,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # 🔥 LOAD ALL IMAGES + GIF + MP4
   assets:
-    - assets/images/logo.png
+    - assets/images/
 
-
+# 🔥 APP ICON CONFIG (DO NOT TOUCH - already correct)
 flutter_launcher_icons:
   android: true
   ios: true

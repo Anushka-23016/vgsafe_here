@@ -1,74 +1,244 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:video_player/video_player.dart';
 
-class EyeExercisePage extends StatefulWidget {
+class EyeExercisePage extends StatelessWidget {
   const EyeExercisePage({super.key});
 
   @override
-  State<EyeExercisePage> createState() => _EyeExercisePageState();
-}
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF1E3C72),
 
-class _EyeExercisePageState extends State<EyeExercisePage>
-    with SingleTickerProviderStateMixin {
+      appBar: AppBar(
+        title: const Text("Eye Exercises"),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+      ),
 
-  int secondsRemaining = 20;
-  Timer? timer;
-  bool isRunning = false;
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: ListView(
+          children: [
+            exerciseCard(context, "20-20-20 Rule",
+                "assets/images/202020.gif", true),
 
-  late AnimationController _controller;
+            exerciseCard(context, "Palm Relaxation",
+                "assets/images/palm.gif", false),
 
-  @override
-  void initState() {
-    super.initState();
+            exerciseCard(context, "Blinking Exercise",
+                "assets/images/blink.gif", false),
 
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-      lowerBound: 0.95,
-      upperBound: 1.05,
-    )..repeat(reverse: true);
+            exerciseCard(context, "Eye Movement",
+                "assets/images/move.gif", false),
+
+            exerciseCard(context, "Focus Zooming",
+                "assets/images/zoom.mp4", false),
+
+            exerciseCard(context, "Thumb Exercise",
+                "assets/images/thumb.mp4", false),
+          ],
+        ),
+      ),
+    );
   }
 
-  void startExercise() {
+  Widget exerciseCard(
+      BuildContext context,
+      String title,
+      String gif,
+      bool hasTimer,
+      ) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ExerciseDetailPage(
+              title: title,
+              gifPath: gif,
+              hasTimer: hasTimer,
+            ),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.remove_red_eye,
+                color: Colors.white, size: 30),
+            const SizedBox(width: 15),
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ExerciseDetailPage extends StatefulWidget {
+  final String title;
+  final String gifPath;
+  final bool hasTimer;
+
+  const ExerciseDetailPage({
+    super.key,
+    required this.title,
+    required this.gifPath,
+    required this.hasTimer,
+  });
+
+  @override
+  State<ExerciseDetailPage> createState() => _ExerciseDetailPageState();
+}
+
+class _ExerciseDetailPageState extends State<ExerciseDetailPage> {
+
+  int seconds = 20;
+  Timer? timer;
+  bool running = false;
+
+  void startTimer() {
+    if (running) return;
+
     setState(() {
-      isRunning = true;
-      secondsRemaining = 20;
+      running = true;
+      seconds = 20;
     });
 
-    timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (secondsRemaining > 0) {
-        setState(() {
-          secondsRemaining--;
-        });
+    timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (seconds > 0) {
+        setState(() => seconds--);
       } else {
-        timer.cancel();
-        setState(() {
-          isRunning = false;
-        });
+        t.cancel();
+        setState(() => running = false);
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Great! Your eyes are relaxed 👁"),
-          ),
+          const SnackBar(content: Text("Done! 👁")),
         );
       }
     });
   }
 
-  void stopExercise() {
+  void resetTimer() {
     timer?.cancel();
     setState(() {
-      isRunning = false;
-      secondsRemaining = 20;
+      seconds = 20;
+      running = false;
     });
   }
 
   @override
   void dispose() {
     timer?.cancel();
-    _controller.dispose();
     super.dispose();
+  }
+
+  /// 🔥 FIX: Handles GIF + MP4
+  Widget buildMedia() {
+    if (widget.gifPath.endsWith(".mp4")) {
+      return VideoPlayerWidget(videoPath: widget.gifPath);
+    } else {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Image.asset(
+          widget.gifPath,
+          height: 280,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+  }
+
+  String getDescription() {
+    switch (widget.title) {
+      case "20-20-20 Rule":
+        return "This rule helps reduce eye strain caused by screens. Every 20 minutes, look at something 20 feet away for 20 seconds to relax your eyes.";
+
+      case "Palm Relaxation":
+        return "A calming technique where warm palms gently cover closed eyes. It relaxes eye muscles and improves blood circulation.";
+
+      case "Blinking Exercise":
+        return "Frequent blinking keeps eyes hydrated and prevents dryness. It refreshes tear film and reduces irritation from screen usage.";
+
+      case "Eye Movement":
+        return "Moving eyes in different directions strengthens muscles and improves flexibility. It helps reduce fatigue and enhances coordination.";
+
+      case "Focus Zooming":
+        return "This exercise improves focus by shifting gaze between near and far objects. It strengthens eye muscles and enhances clarity.";
+
+      case "Thumb Exercise":
+        return "Tracking your thumb while moving it closer and farther improves focus control and coordination between eyes and brain.";
+
+      default:
+        return "";
+    }
+  }
+
+  List<String> getSteps() {
+    switch (widget.title) {
+      case "20-20-20 Rule":
+        return [
+          "Sit comfortably",
+          "Look at distant object",
+          "Focus for 20 seconds",
+          "Repeat every 20 minutes"
+        ];
+
+      case "Palm Relaxation":
+        return [
+          "Rub palms together",
+          "Close your eyes",
+          "Place palms gently",
+          "Relax for 20–30 seconds"
+        ];
+
+      case "Blinking Exercise":
+        return [
+          "Blink rapidly",
+          "Close eyes briefly",
+          "Repeat 3–4 times"
+        ];
+
+      case "Eye Movement":
+        return [
+          "Look up and down",
+          "Move left and right",
+          "Rotate eyes slowly"
+        ];
+
+      case "Focus Zooming":
+        return [
+          "Look far away",
+          "Shift to near object",
+          "Repeat slowly"
+        ];
+
+      case "Thumb Exercise":
+        return [
+          "Extend arm",
+          "Focus on thumb",
+          "Move closer and away"
+        ];
+
+      default:
+        return [];
+    }
   }
 
   @override
@@ -77,143 +247,144 @@ class _EyeExercisePageState extends State<EyeExercisePage>
       backgroundColor: const Color(0xFF1E3C72),
 
       appBar: AppBar(
-        title: const Text("Eye Exercise"),
+        title: Text(widget.title),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
       ),
 
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: ListView(
+          children: [
 
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+            /// 🔥 FIXED MEDIA (GIF + VIDEO)
+            buildMedia(),
 
-                /// 🧠 TITLE
-                Text(
-                  "Relax Your Eyes",
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w600,
+            const SizedBox(height: 20),
+
+            if (widget.hasTimer)
+              Column(
+                children: [
+                  Text(
+                    "$seconds sec",
+                    style: GoogleFonts.poppins(
+                      fontSize: 36,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 10),
 
-                const SizedBox(height: 10),
-
-                /// 📘 SUBTEXT
-                Text(
-                  "Follow the 20-20-20 rule to reduce eye strain",
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 14,
-                  ),
-                ),
-
-                const SizedBox(height: 40),
-
-                /// 📦 RULE CARD
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Column(
-                    children: const [
-                      Text(
-                        "20-20-20 Rule",
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ElevatedButton(
+                        onPressed: startTimer,
+                        child: const Text("Start"),
                       ),
-                      SizedBox(height: 8),
-                      Text(
-                        "Look at something 20 feet away\nfor 20 seconds",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white70),
+                      const SizedBox(width: 10),
+                      ElevatedButton(
+                        onPressed: resetTimer,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.redAccent,
+                        ),
+                        child: const Text("Reset"),
                       ),
                     ],
                   ),
-                ),
 
-                const SizedBox(height: 50),
+                  const SizedBox(height: 20),
+                ],
+              ),
 
-                /// ⏱ TIMER
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
+            Text(
+              getDescription(),
+              style: GoogleFonts.poppins(
+                color: Colors.white70,
+                fontSize: 16,
+              ),
+            ),
 
-                    /// CIRCLE
-                    SizedBox(
-                      width: 200,
-                      height: 200,
-                      child: CircularProgressIndicator(
-                        value: secondsRemaining / 20,
-                        strokeWidth: 8,
-                        backgroundColor: Colors.white24,
-                        valueColor: AlwaysStoppedAnimation(
-                          isRunning
-                              ? Colors.greenAccent
-                              : Colors.white,
-                        ),
-                      ),
-                    ),
+            const SizedBox(height: 20),
 
-                    /// NUMBER
-                    ScaleTransition(
-                      scale: _controller,
-                      child: Text(
-                        "$secondsRemaining",
-                        style: GoogleFonts.poppins(
-                          fontSize: 48,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            Text(
+              "Steps:",
+              style: GoogleFonts.poppins(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
 
-                const SizedBox(height: 50),
+            const SizedBox(height: 10),
 
-                /// ▶️ BUTTON
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed:
-                    isRunning ? stopExercise : startExercise,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isRunning
-                          ? Colors.redAccent
-                          : Colors.greenAccent,
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                    ),
-                    child: Text(
-                      isRunning
-                          ? "Stop Exercise"
-                          : "Start Exercise",
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+            ...getSteps().map(
+                  (step) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  "• $step",
+                  style: GoogleFonts.poppins(
+                    color: Colors.white70,
+                    fontSize: 16,
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 🎥 VIDEO PLAYER (FOR MP4)
+class VideoPlayerWidget extends StatefulWidget {
+  final String videoPath;
+
+  const VideoPlayerWidget({super.key, required this.videoPath});
+
+  @override
+  State<VideoPlayerWidget> createState() => _VideoPlayerWidgetState();
+}
+
+class _VideoPlayerWidgetState extends State<VideoPlayerWidget> {
+  late VideoPlayerController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = VideoPlayerController.asset(widget.videoPath)
+      ..initialize().then((_) {
+        setState(() {});
+        _controller.setLooping(true);
+        _controller.play();
+      });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_controller.value.isInitialized) {
+      return const SizedBox(
+        height: 280,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: SizedBox(
+        height: 280,
+        child: AspectRatio(
+          aspectRatio: _controller.value.aspectRatio,
+          child: VideoPlayer(_controller),
         ),
       ),
     );
