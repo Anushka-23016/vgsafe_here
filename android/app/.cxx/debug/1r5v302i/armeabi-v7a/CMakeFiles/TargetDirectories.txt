@@ -1,2 +1,0 @@
-D:/vgupdated/android/app/.cxx/debug/1r5v302i/armeabi-v7a/CMakeFiles/edit_cache.dir
-D:/vgupdated/android/app/.cxx/debug/1r5v302i/armeabi-v7a/CMakeFiles/rebuild_cache.dir

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import 'package:google_fonts/google_fonts.dart';
-
+import '../services/report_service.dart';
+import '../services/report_service.dart';
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key});
 
@@ -25,6 +26,7 @@ class _ReportsPageState extends State<ReportsPage> {
     final d = await DatabaseHelper.getDailyReport();
     final w = await DatabaseHelper.getWeeklyReport();
     final m = await DatabaseHelper.getMonthlyReport();
+    await ReportService.sendDailyReport();
 
     setState(() {
       daily = d;
@@ -123,6 +125,15 @@ class _ReportsPageState extends State<ReportsPage> {
             reportCard("📅 Daily Report", daily),
             reportCard("📆 Weekly Report", weekly),
             reportCard("📊 Monthly Report", monthly),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: () async {
+                await ReportService.sendDailyReport();
+              },
+              child: const Text("Send Report to Firestore"),
+            ),
           ],
         ),
       ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/child_service.dart';
-
+import 'child_reports_screen.dart';
 class ChildManagementScreen extends StatefulWidget {
   const ChildManagementScreen({super.key});
 
@@ -112,10 +112,11 @@ class _ChildManagementScreenState extends State<ChildManagementScreen> {
 
                           /// 👉 OPEN REPORT (UI only for now)
                           onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  "Open reports for ${data['childEmail']}",
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ChildReportsScreen(
+                                  childEmail: data['childEmail'],
                                 ),
                               ),
                             );
