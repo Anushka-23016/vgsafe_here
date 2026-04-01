@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
 class ParentDashboard extends StatefulWidget {
   const ParentDashboard({super.key});
@@ -17,6 +18,13 @@ class _ParentDashboardState extends State<ParentDashboard>
   String childName = "";
   int childAge = 0;
   bool hasChild = false;
+
+  // 🔥 Monitoring Channel
+  static const MethodChannel _methodChannel =
+  MethodChannel('vision_guard/methods');
+
+  // 🔥 Monitoring State
+  bool isMonitoring = false;
 
   @override
   void initState() {
@@ -40,6 +48,18 @@ class _ParentDashboardState extends State<ParentDashboard>
     });
   }
 
+  // ▶️ Start Monitoring
+  Future<void> startMonitoring() async {
+    await _methodChannel.invokeMethod('startService');
+    setState(() => isMonitoring = true);
+  }
+
+  // ⛔ Stop Monitoring
+  Future<void> stopMonitoring() async {
+    await _methodChannel.invokeMethod('stopMonitoring');
+    setState(() => isMonitoring = false);
+  }
+
   @override
   void dispose() {
     _floatController.dispose();
@@ -52,17 +72,19 @@ class _ParentDashboardState extends State<ParentDashboard>
       backgroundColor: const Color(0xFF1E3C72),
 
       body: SafeArea(
-        child: Center( // ✅ FULL SCREEN CENTERING
+        child: Center(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(
-              mainAxisSize: MainAxisSize.min, // ✅ shrink to content
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
 
-                /// 🔥 STATUS BUTTON
+                /// 🔥 START / STOP BUTTON
                 ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    isMonitoring ? stopMonitoring() : startMonitoring();
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.greenAccent.shade400,
                     padding: const EdgeInsets.symmetric(
@@ -74,9 +96,11 @@ class _ParentDashboardState extends State<ParentDashboard>
                     ),
                     elevation: 4,
                   ),
-                  child: const Text(
-                    "Child Monitoring Active",
-                    style: TextStyle(
+                  child: Text(
+                    isMonitoring
+                        ? "Stop Monitoring"
+                        : "Start Monitoring",
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: Colors.black,
